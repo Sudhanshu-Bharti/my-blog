@@ -4,13 +4,17 @@ import { WorkExperienceSection } from "@/components/work-experience-section"
 import { BlogSection } from "@/components/blog-section"
 import { LinksSection } from "@/components/links-section"
 import { SectionScrollHandler } from "@/components/section-scroll-handler"
-import { GitCommitSkills } from "@/components/git-commit-skills"
-import { skillCategories } from "@/lib/skills"
+import { SelectedWorkSection } from "@/components/selected-work-section"
+import { portfolioProjects } from "@/lib/projects"
+
+const featuredProjects = portfolioProjects.filter((project) => project.featured)
+
 export default function HomePage() {
   return (
     <>
       <SectionScrollHandler />
       <Header />
+      <SelectedWorkSection projects={featuredProjects} />
       <WorkExperienceSection />
       <AboutMe />
       <BlogSection />

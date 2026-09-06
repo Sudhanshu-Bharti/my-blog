@@ -1,20 +1,7 @@
 "use client"
 
 import React, { useMemo } from "react"
-import { Micrographic } from "./micrographics"
-
-export type SkillCategory = {
-  name: string
-  icon: React.ReactNode
-  skills: string[]
-  color: string
-}
-
-type SkillItem = {
-  name: string
-  iconUrl: string
-  featured?: boolean
-}
+import type { SkillCategory } from "../lib/skills"
 
 const customIcons: Record<string, string> = {
   Zustand:
@@ -85,17 +72,19 @@ function getIconUrl(skill: string) {
   )
 }
 
-export function GitCommitSkills({ categories }: { categories: SkillCategory[] }) {
+export function GitCommitSkills({
+  categories,
+}: {
+  categories: SkillCategory[]
+}) {
   const skills = useMemo(() => {
     const seen = new Set<string>()
-    const items: SkillItem[] = []
+    const items: Array<{ name: string; iconUrl: string; featured?: boolean }> =
+      []
 
     categories.forEach((category) => {
       category.skills.forEach((skill) => {
-        if (!skill || seen.has(skill)) {
-          return
-        }
-
+        if (!skill || seen.has(skill)) return
         seen.add(skill)
         items.push({
           name: skill,
@@ -105,44 +94,33 @@ export function GitCommitSkills({ categories }: { categories: SkillCategory[] })
       })
     })
 
-    return items.sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name))
+    return items.sort(
+      (a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name),
+    )
   }, [categories])
 
   return (
-    <div className="relative overflow-hidden rounded-[1.75rem] border border-zinc-800/70 bg-zinc-900/45 p-4 backdrop-blur-sm sm:p-5">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,195,0,0.07),transparent_28%),linear-gradient(180deg,rgba(255,255,255,0.02),transparent_34%)]" />
-      <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-      <Micrographic
-        variant="corner"
-        className="right-0 top-0 h-28 w-36 text-accent/20"
-      />
-      <Micrographic
-        variant="band"
-        className="bottom-3 left-4 h-12 w-44 text-white/8"
-      />
-
-      <div className="relative flex flex-wrap gap-2.5 sm:gap-3">
-        {skills.map((skill) => (
-          <div
-            key={skill.name}
-            className={`group flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 transition-all duration-200 ${
-              skill.featured
-                ? "border-zinc-700/80 bg-zinc-950/80"
-                : "border-zinc-800/80 bg-zinc-950/45"
-            } hover:border-zinc-600/80 hover:bg-zinc-950/80`}
-          >
-            <img
-              src={skill.iconUrl}
-              alt={skill.name}
-              className="h-5 w-5 shrink-0 object-contain opacity-95"
-              onError={(e) => {
-                ;(e.target as HTMLImageElement).style.display = "none"
-              }}
-            />
-            <span className="text-sm text-zinc-200">{skill.name}</span>
-          </div>
-        ))}
-      </div>
+    <div className="flex flex-wrap gap-2 mt-4">
+      {skills.map((skill) => (
+        <div
+          key={skill.name}
+          className={`flex items-center gap-2 px-3 py-1.5 text-sm transition-colors ${
+            skill.featured
+              ? "bg-zinc-800/80 text-zinc-200 border border-zinc-700/60"
+              : "text-zinc-400 border border-zinc-800/60 hover:border-zinc-700 hover:text-zinc-300"
+          }`}
+        >
+          <img
+            src={skill.iconUrl}
+            alt={skill.name}
+            className="h-4 w-4 object-contain opacity-90"
+            onError={(e) => {
+              ;(e.target as HTMLImageElement).style.display = "none"
+            }}
+          />
+          <span>{skill.name}</span>
+        </div>
+      ))}
     </div>
   )
 }

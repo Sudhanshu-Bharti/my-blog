@@ -77,35 +77,26 @@ export function Posts({ posts }: PostsProps) {
 
   return (
     <>
-      {" "}
       {isSearching && (
-        <div className="fixed bottom-6 left-4 right-4 max-w-2xl mx-auto bg-zinc-900/90 backdrop-blur-lg border border-zinc-700/50 rounded-lg p-4 shadow-lg shadow-black/30 z-50">
-          <div className="flex items-center text-zinc-300 bg-zinc-800/50 rounded-md px-3 py-2 border border-zinc-700/30 focus-within:border-accent/30 focus-within:ring-1 focus-within:ring-accent/20 transition-all duration-200">
-            <span className="text-accent mr-2 font-mono">/</span>
+        <div className="fixed bottom-6 left-6 right-6 max-w-xl mx-auto bg-[var(--bg-elevated)] border border-[var(--border)] rounded-sm p-4 shadow-2xl z-50">
+          <div className="flex items-center text-[var(--fg)] bg-[var(--surface)] rounded-sm px-3 py-2 border border-[var(--border)]">
+            <span className="text-[var(--accent)] mr-2 font-mono">/</span>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 bg-transparent outline-none text-zinc-200"
+              className="flex-1 bg-transparent outline-none text-[var(--fg)] text-sm font-mono"
               autoFocus
-              placeholder="Search blog posts..."
+              placeholder="Search posts..."
               aria-label="Search posts"
-              role="searchbox"
-              aria-expanded={filteredPosts.length > 0}
-              aria-controls="search-results"
-              aria-activedescendant={
-                isSearching && filteredPosts.length > 0
-                  ? `post-${filteredPosts[selectedIndex].slug}`
-                  : undefined
-              }
             />
-            <kbd className="hidden sm:flex px-2 py-0.5 text-xs bg-zinc-800 border border-zinc-700 rounded text-zinc-400 items-center">
+            <kbd className="hidden sm:flex px-2 py-0.5 text-xs bg-[var(--bg-elevated)] border border-[var(--border)] text-[var(--fg-dim)] items-center">
               ESC
             </kbd>
           </div>
         </div>
       )}
-      <div className="space-y-3">
+      <div className="space-y-0">
         {filteredPosts.length > 0 ? (
           filteredPosts.map((item, index) => (
             <div
@@ -121,8 +112,8 @@ export function Posts({ posts }: PostsProps) {
             </div>
           ))
         ) : (
-          <div className="p-8 text-center rounded-lg border border-zinc-800/50 bg-zinc-900/20">
-            <p className="text-zinc-400">No posts found matching your search</p>
+          <div className="py-12 text-center border border-[var(--border)] rounded-sm">
+            <p className="text-[var(--fg-dim)] text-sm font-mono">no posts found</p>
           </div>
         )}
       </div>

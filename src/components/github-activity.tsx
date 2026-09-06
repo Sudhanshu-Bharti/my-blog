@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Calendar, Github, Loader2 } from "lucide-react"
+import { Github, Loader2 } from "lucide-react"
 
 type ContributionDay = {
   date: string
@@ -33,7 +33,6 @@ export function GitHubActivity({ username = "sudhanshu-bharti" }) {
         const currentYear = new Date().getFullYear()
         const previousYear = currentYear - 1
 
-        // Fetch data from both current and previous year to get full rolling 52 weeks
         const [currentYearResponse, previousYearResponse] = await Promise.all([
           fetch(
             `https://github-contributions-api.jogruber.de/v4/${username}?y=${currentYear}`,
@@ -60,7 +59,6 @@ export function GitHubActivity({ username = "sudhanshu-bharti" }) {
           previousYearResponse.json(),
         ])
 
-        // Combine contributions from both years
         const allContributions = [
           ...previousYearData.contributions,
           ...currentYearData.contributions,
@@ -68,37 +66,28 @@ export function GitHubActivity({ username = "sudhanshu-bharti" }) {
           (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
         )
 
-        // Get today's date
         const today = new Date()
-
-        // Calculate exactly 52 weeks (364 days) ago from today
         const startDate = new Date(today)
         startDate.setDate(today.getDate() - 364)
 
-        // Filter contributions to last 52 weeks
         const filteredContributions = allContributions.filter((day) => {
           const dayDate = new Date(day.date)
           return dayDate >= startDate && dayDate <= today
         })
 
-        // Create a map for quick lookup
         const contributionMap = new Map(
           filteredContributions.map((day) => [day.date, day])
         )
 
-        // Process into weeks starting from the first Sunday of our range
         const weeks: ContributionDay[][] = []
         const months: { name: string; index: number }[] = []
 
-        // Find the first Sunday on or before our start date
         const firstSunday = new Date(startDate)
         while (firstSunday.getDay() !== 0) {
           firstSunday.setDate(firstSunday.getDate() - 1)
         }
 
         let lastMonth = -1
-
-        // Generate weeks until we reach today
         let weekIndex = 0
         const currentWeekStart = new Date(firstSunday)
 
@@ -109,7 +98,6 @@ export function GitHubActivity({ username = "sudhanshu-bharti" }) {
             const currentDate = new Date(currentWeekStart)
             currentDate.setDate(currentWeekStart.getDate() + dayIndex)
 
-            // Only include days up to today
             if (currentDate <= today) {
               const dateString = currentDate.toISOString().split("T")[0]
               const contributionDay = contributionMap.get(dateString)
@@ -117,7 +105,6 @@ export function GitHubActivity({ username = "sudhanshu-bharti" }) {
               if (contributionDay) {
                 week.push(contributionDay)
               } else if (currentDate >= startDate) {
-                // Only create empty days within our 52-week range
                 week.push({
                   date: dateString,
                   count: 0,
@@ -127,15 +114,12 @@ export function GitHubActivity({ username = "sudhanshu-bharti" }) {
             }
           }
 
-          // Only add weeks that have days
           if (week.length > 0) {
             weeks.push(week)
 
-            // Track months for header
             const firstDay = new Date(week[0].date)
             const month = firstDay.getMonth()
 
-            // Show month label at the beginning of each month
             if (month !== lastMonth && firstDay.getDate() <= 7) {
               months.push({
                 name: firstDay.toLocaleDateString("en-US", { month: "short" }),
@@ -149,7 +133,6 @@ export function GitHubActivity({ username = "sudhanshu-bharti" }) {
           currentWeekStart.setDate(currentWeekStart.getDate() + 7)
         }
 
-        // Calculate total contributions in the 52-week period
         const totalContributions = filteredContributions.reduce(
           (sum, day) => sum + day.count,
           0
@@ -183,26 +166,35 @@ export function GitHubActivity({ username = "sudhanshu-bharti" }) {
   const getContributionColor = (level: number) => {
     switch (level) {
       case 0:
-        return "bg-zinc-700/80"
+        return "var(--border)"
       case 1:
-        return "bg-emerald-900/80"
+        return "var(--emerald-muted)"
       case 2:
-        return "bg-emerald-700/80"
+        return "var(--emerald-dim)"
       case 3:
-        return "bg-emerald-600/80"
+        return "var(--emerald)"
       case 4:
-        return "bg-emerald-500/80"
+        return "var(--accent)"
       default:
-        return "bg-zinc-700/80"
+        return "var(--border)"
     }
   }
 
   if (loading) {
     return (
-      <div className="rounded-lg bg-zinc-800/50 p-6 flex items-center justify-center min-h-[200px]">
-        <Loader2 className="w-5 h-5 text-emerald-500 animate-spin" />
-        <span className="ml-2 text-sm text-gray-400">
-          Loading GitHub activity...
+      <div
+        className="border p-4 flex items-center justify-center"
+        style={{ borderColor: "var(--border)" }}
+      >
+        <Loader2
+          className="w-4 h-4 animate-spin shrink-0"
+          style={{
+            color: "var(--emerald)",
+            animation: "spin 0.8s linear infinite",
+          }}
+        />
+        <span className="ml-2 text-xs font-mono" style={{ color: "var(--fg-dim)" }}>
+          loading activity...
         </span>
       </div>
     )
@@ -210,107 +202,137 @@ export function GitHubActivity({ username = "sudhanshu-bharti" }) {
 
   if (error || !data) {
     return (
-      <div className="rounded-lg bg-zinc-800/50 p-6 flex items-center justify-center min-h-[200px]">
-        <Github className="w-5 h-5 text-gray-400 mr-2" />
-        <span className="text-sm text-gray-400">
-          Couldn't load GitHub activity
+      <div
+        className="border p-4 flex items-center justify-center"
+        style={{ borderColor: "var(--border)" }}
+      >
+        <Github className="w-4 h-4 mr-2 shrink-0" style={{ color: "var(--fg-ghost)" }} />
+        <span className="text-xs font-mono" style={{ color: "var(--fg-dim)" }}>
+          couldn&apos;t load activity
         </span>
       </div>
     )
   }
 
+  const CELL = 12
+  const GAP = 3
+  const WEEK_W = CELL + GAP
+  const totalWeeks = data.weeks.length
+
   return (
-    <div className="bg-zinc-800/50 backdrop-blur-sm rounded-lg">
-      <style jsx>{`
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-      `}</style>
-      <div className="p-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-1">
-          <span className="text-sm text-gray-400">
-            {data.totalContributions} contributions in the last year
-          </span>
-        </div>{" "}
-        <div className="overflow-x-auto scrollbar-hide">
-          <div className="w-full md:min-w-[700px]">
-            <div className="flex mb-2">
-              {data.months.map((month, index) => (
-                <div
-                  key={index}
-                  className="text-xs text-gray-400 flex-shrink-0"
-                  style={{
-                    marginLeft:
-                      index === 0
-                        ? "14px"
-                        : `${
-                            (month.index -
-                              (data.months[index - 1]?.index || 0)) *
-                            12
-                          }px`,
-                    width: "24px",
-                  }}
-                >
-                  {month.name}
+    <div className="border overflow-hidden" style={{ borderColor: "var(--border)" }}>
+      {/* Header */}
+      <div className="px-4 py-3 flex items-center justify-between border-b" style={{ borderColor: "var(--border)" }}>
+        <div className="flex items-center gap-2 text-xs font-mono" style={{ color: "var(--fg-dim)" }}>
+          <Github className="w-3.5 h-3.5 text-[var(--fg-muted)]" />
+          <span className="tabular-nums font-semibold text-[var(--fg)]">{data.totalContributions}</span>
+          <span style={{ color: "var(--fg-ghost)" }}>contributions in the last year</span>
+        </div>
+        <a
+          href={`https://github.com/${username}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[11px] font-mono text-[var(--fg-dim)] hover:text-[var(--accent)] transition-colors flex items-center gap-1"
+        >
+          <span>@{username}</span>
+          <span className="text-[10px]">↗</span>
+        </a>
+      </div>
+
+      {/* Graph — Full width, no scroll on desktop */}
+      <div className="p-4 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div className="min-w-max">
+          {/* Month labels — positioned by week index */}
+          <div
+            className="relative mb-1.5"
+            style={{ width: totalWeeks * WEEK_W + 28, height: 14, marginLeft: 28 }}
+          >
+            {data.months.map((month, i) => (
+              <span
+                key={i}
+                className="absolute text-[10px] font-mono select-none"
+                style={{
+                  left: month.index * WEEK_W,
+                  color: "var(--fg-ghost)",
+                  top: 0,
+                }}
+              >
+                {month.name}
+              </span>
+            ))}
+          </div>
+
+          {/* Grid */}
+          <div className="flex">
+            {/* Day-of-week labels */}
+            <div
+              className="flex flex-col gap-[3px] mr-2 text-[10px] font-mono shrink-0 select-none"
+              style={{ color: "var(--fg-ghost)", width: 20 }}
+            >
+              {["", "Mon", "", "Wed", "", "Fri", ""].map((label, i) => (
+                <div key={i} style={{ height: CELL, lineHeight: `${CELL}px` }}>
+                  {label}
                 </div>
               ))}
             </div>
 
-            <div className="flex">
-              <div className="flex flex-col mr-2 text-xs text-gray-400">
-                <div className="h-3 mb-1"></div> {/* Spacer for alignment */}
-                <div className="h-3 mb-1">Mon</div>
-                <div className="h-3 mb-1"></div>
-                <div className="h-3 mb-1">Wed</div>
-                <div className="h-3 mb-1"></div>
-                <div className="h-3 mb-1">Fri</div>
-                <div className="h-3 mb-1"></div>
-              </div>
-
-              <div className="flex gap-1">
-                {data.weeks.map((week, weekIndex) => (
-                  <div key={weekIndex} className="flex flex-col gap-1">
-                    {Array.from({ length: 7 }, (_, dayIndex) => {
-                      const day = week.find(
-                        (d) => new Date(d.date).getDay() === dayIndex
-                      )
-                      return (
-                        <div
-                          key={dayIndex}
-                          className={`w-3 h-3 rounded-sm transition-all hover:ring-1 hover:ring-white/30 cursor-pointer ${
-                            day
-                              ? getContributionColor(day.level)
-                              : "bg-transparent"
-                          }`}
-                          title={
-                            day
-                              ? `${day.count} contribution${
-                                  day.count !== 1 ? "s" : ""
-                                } on ${formatDate(day.date)}`
-                              : ""
-                          }
-                        >
-                          <span className="sr-only">
-                            {day
-                              ? `${day.count} contributions on ${formatDate(
-                                  day.date
-                                )}`
-                              : "No data"}
-                          </span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                ))}
-              </div>
+            {/* Weeks */}
+            <div className="flex gap-[3px]">
+              {data.weeks.map((week, weekIndex) => (
+                <div key={weekIndex} className="flex flex-col gap-[3px]">
+                  {Array.from({ length: 7 }, (_, dayIndex) => {
+                    const day = week.find(
+                      (d) => new Date(d.date).getDay() === dayIndex
+                    )
+                    return (
+                      <div
+                        key={dayIndex}
+                        className="transition-all duration-150 cursor-pointer rounded-[1px] hover:scale-125 hover:z-10"
+                        style={{
+                          width: CELL,
+                          height: CELL,
+                          backgroundColor: day
+                            ? getContributionColor(day.level)
+                            : "transparent",
+                          outline: day && day.level > 0 ? "none" : `1px solid var(--border)`,
+                        }}
+                        title={
+                          day
+                            ? `${day.count} contribution${day.count !== 1 ? "s" : ""} on ${formatDate(day.date)}`
+                            : ""
+                        }
+                      >
+                        <span className="sr-only">
+                          {day
+                            ? `${day.count} contributions on ${formatDate(day.date)}`
+                            : "No data"}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              ))}
             </div>
+          </div>
+
+          {/* Legend */}
+          <div className="mt-3 flex items-center justify-end gap-1.5 text-[10px] font-mono" style={{ color: "var(--fg-ghost)" }}>
+            <span>Less</span>
+            {[0, 1, 2, 3, 4].map((level) => (
+              <div
+                key={level}
+                className="w-2.5 h-2.5 rounded-[1px]"
+                style={{
+                  backgroundColor: getContributionColor(level),
+                  outline: level === 0 ? "1px solid var(--border)" : "none",
+                }}
+              />
+            ))}
+            <span>More</span>
           </div>
         </div>
       </div>
     </div>
   )
 }
+

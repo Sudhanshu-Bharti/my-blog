@@ -1,9 +1,8 @@
 import Link from "next/link"
-import { Micrographic } from "./micrographics"
 
 const links = [
   { title: "email", href: "mailto:sudhanshubharti.dev@gmail.com" },
-  { title: "x.com", href: "https://x.com/alchemist6u" },
+  { title: "x", href: "https://x.com/alchemist6u" },
   { title: "github", href: "https://github.com/sudhanshu-bharti" },
   {
     title: "linkedin",
@@ -13,33 +12,27 @@ const links = [
 
 export function LinksSection() {
   return (
-    <section className="mb-16 animate-fade-in-up links-section">
-      <h2 className="text-2xl font-bold mb-6 flex items-center text-white">
-        <span className="text-accent mr-2">{"~"}</span> socials
-      </h2>
+    <section className="mb-8 sm:mb-12">
+      <div className="flex items-center gap-4 mb-6 sm:mb-8">
+        <span className="text-accent text-sm font-mono">006</span>
+        <div className="h-px flex-1 bg-[var(--border)]" />
+        <span className="text-xs font-mono text-[var(--fg-dim)] uppercase tracking-[0.15em] hidden sm:inline">
+          connect
+        </span>
+      </div>
 
-      <div className="relative bg-zinc-900/40 backdrop-blur-sm rounded-lg p-6 border border-zinc-800/50">
-        {/* Subtle gradient background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-accent/5 to-transparent rounded-lg opacity-30"></div>
-        <Micrographic
-          variant="band"
-          className="right-4 top-3 h-10 w-36 text-white/8"
-        />
-
-        <div className="flex flex-wrap gap-4 text-sm relative z-10">
-          {links.map((link, index) => (
-            <Link
-              key={index}
-              href={link.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-zinc-400 hover:text-accent transition-colors duration-200 flex items-center gap-1.5 group"
-            >
-              <span className="w-1 h-1 rounded-full bg-accent/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200"></span>
-              {link.title}
-            </Link>
-          ))}
-        </div>
+      <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-mono">
+        {links.map((link) => (
+          <Link
+            key={link.title}
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--fg-muted)] hover:text-accent transition-colors"
+          >
+            {link.title}
+          </Link>
+        ))}
       </div>
     </section>
   )

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { MDX } from "./mdx"
 import { getPostBySlug } from "@/lib/blog"
+import Link from "next/link"
 
 type PageProps = {
   params: Promise<{ slug: string }>
@@ -9,12 +10,8 @@ type PageProps = {
 export async function generateMetadata({ params }: PageProps) {
   const slug = (await params).slug
   const post = getPostBySlug(slug)
-  if (!post) {
-    return
-  }
-
+  if (!post) return
   const publishedTime = formatDate(post.metadata.date)
-
   return {
     title: post.metadata.title,
     description: post.metadata.description,
@@ -50,43 +47,27 @@ export default async function Post({ params }: PageProps) {
   }
 
   return (
-    <section className="animate-fade-in-up">
-      <script
-        type="application/ld+json"
-        suppressHydrationWarning
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "BlogPosting",
-            headline: post.metadata.title,
-            datePublished: post.metadata.date,
-            dateModified: post.metadata.date,
-            description: post.metadata.description,
-            image: `https://sudhanshubharti.netlify.app/og/blog?title=${
-              post.metadata.title
-            }&top=${formatDate(post.metadata.date)}`,
-            url: `https://sudhanshubharti.netlify.app/blog/${post.slug}`,
-            author: {
-              "@type": "Person",
-              name: "Shoubhit Dash",
-            },
-          }),
-        }}
-      />
+    <article className="animate-fade-in-up">
+      <Link
+        href="/blog"
+        className="text-xs font-mono text-[var(--fg-dim)] hover:text-[var(--fg)] transition-colors inline-block mb-8 sm:mb-10"
+      >
+        ← all posts
+      </Link>
 
-      <h1 className="text-4xl font-bold mb-4 text-white">
-        <span className="text-accent mr-2">*</span>
-        {post.metadata.title}
-      </h1>
-
-      <div className="mb-8 flex items-center justify-between text-sm text-gray-400">
-        <span>{formatDate(post.metadata.date)}</span>
+      <div className="mb-8 sm:mb-10">
+        <p className="text-xs font-mono text-[var(--fg-ghost)] uppercase tracking-[0.15em] mb-3">
+          blog · {formatDate(post.metadata.date)}
+        </p>
+        <h1 className="text-2xl sm:text-3xl md:text-4xl font-serif text-[var(--fg)] leading-tight">
+          {post.metadata.title}
+        </h1>
       </div>
 
-      <article className="prose prose-invert max-w-none prose-headings:text-white prose-a:text-white hover:prose-a:underline">
+      <div className="prose max-w-none">
         <MDX source={post.content} />
-      </article>
-    </section>
+      </div>
+    </article>
   )
 }
 

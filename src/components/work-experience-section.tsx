@@ -1,15 +1,15 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowUpRight, BriefcaseBusiness } from "lucide-react"
-import { Micrographic } from "./micrographics"
+import { ArrowUpRight } from "lucide-react"
+import { Reveal, RevealStagger } from "@/components/reveal"
 
 const experiences = [
   {
     company: "Yatra.com",
     href: "https://www.yatra.com/",
     role: "Data Science Intern",
-    period: "Dec - Present",
+    period: "Dec 2024 – Present",
     description:
       "Working on data-oriented problems and applied workflows in a production environment.",
   },
@@ -17,77 +17,65 @@ const experiences = [
     company: "Wisematic",
     href: "https://www.wisematic.ca/",
     role: "Software Developer Intern",
-    period: "Jan - Jun",
+    period: "Jan 2024 – Jun 2024",
     description:
-      "Worked across software development tasks with a focus on building and shipping practical features.",
+      "Built and shipped practical features across the full stack with focus on reliability.",
   },
 ]
 
 export function WorkExperienceSection() {
   return (
-    <section className="mb-16 animate-fade-in-up">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h2 className="text-2xl font-bold flex items-center text-white">
-          <span className="text-accent mr-2">{"~"}</span>
-          work experience
-        </h2>
-        <div className="hidden items-center gap-2 text-xs text-zinc-500 sm:flex">
-          <BriefcaseBusiness className="h-3.5 w-3.5 text-accent" />
-          <span>2 roles</span>
+    <section className="mb-16 sm:mb-20 md:mb-24">
+      <Reveal className="mb-6 sm:mb-8 md:mb-10">
+        <div className="flex items-center gap-4">
+          <span className="text-[var(--accent)] text-sm font-mono font-bold">003</span>
+          <div className="h-px flex-1 bg-[var(--border)]" />
+          <span className="text-xs font-mono text-[var(--fg-dim)] uppercase tracking-[0.15em] hidden sm:inline">
+            experience
+          </span>
         </div>
-      </div>
+      </Reveal>
 
-      <div className="relative">
-        <Micrographic
-          variant="signal"
-          className="right-0 top-0 hidden h-8 w-32 text-white/8 md:block"
-        />
-
-        <div className="space-y-8">
-          {experiences.map((experience, index) => (
+      <RevealStagger>
+        <div className="space-y-0">
+          {experiences.map((exp, i) => (
             <Link
-              key={experience.company}
-              href={experience.href}
+              key={exp.company}
+              href={exp.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="group block"
+              className="group block py-6 sm:py-8 border-t border-[var(--border)] hover:border-[var(--border-hover)] transition-colors"
+              style={{ transition: "border-color 0.2s ease" }}
             >
-              <div className="grid gap-3 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-6">
-                <div className="flex items-start gap-3 sm:gap-4">
-                  <div className="flex flex-col items-center pt-1">
-                    <span className="h-2 w-2 rounded-full bg-accent/90" />
-                    {index < experiences.length - 1 && (
-                      <span className="mt-2 h-full min-h-20 w-px bg-gradient-to-b from-zinc-700 via-zinc-800 to-transparent" />
-                    )}
+              <div className="grid gap-2 sm:gap-3 sm:grid-cols-[120px_minmax(0,1fr)_auto] sm:gap-4 items-start">
+                <span className="text-xs font-mono text-[var(--fg-dim)] pt-1">
+                  {exp.period}
+                </span>
+                <div>
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <h3 className="text-xl sm:text-2xl font-serif text-[var(--fg)] group-hover:text-[var(--accent)] transition-colors">
+                      {exp.company}
+                    </h3>
+                    <ArrowUpRight
+                      className="w-4 h-4 text-[var(--fg-ghost)] group-hover:text-[var(--accent)] transition-all"
+                      style={{ transition: "color 0.2s ease, transform 0.2s ease" }}
+                    />
                   </div>
-                  <span className="text-xs uppercase tracking-[0.18em] text-zinc-500">
-                    {experience.period}
-                  </span>
-                </div>
-
-                <div className="border-b border-zinc-800/60 pb-8 last:border-b-0">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h3 className="text-lg font-semibold text-white transition-colors duration-200 group-hover:text-accent">
-                        {experience.company}
-                      </h3>
-                      <p className="mt-1 text-sm text-zinc-400">
-                        {experience.role}
-                      </p>
-                    </div>
-
-                    <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-zinc-600 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent" />
-                  </div>
-
-                  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-zinc-300">
-                    {experience.description}
+                  <p className="text-[var(--fg-muted)] mt-1 text-[14px] sm:text-[15px]">
+                    {exp.role}
+                  </p>
+                  <p className="text-[var(--fg-dim)] mt-2 sm:mt-3 text-[13px] sm:text-[14px] leading-relaxed max-w-lg">
+                    {exp.description}
                   </p>
                 </div>
+                <span className="text-xs font-mono text-[var(--fg-ghost)] self-start hidden sm:block">
+                  0{i + 1}
+                </span>
               </div>
             </Link>
           ))}
         </div>
-      </div>
+      </RevealStagger>
     </section>
   )
 }

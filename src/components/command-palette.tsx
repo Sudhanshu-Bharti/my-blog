@@ -8,9 +8,9 @@ import React, {
   useContext,
 } from "react"
 import { useRouter } from "next/navigation"
-import { Command, X } from "lucide-react"
+import { Command, X, SunMoon, Mail, FileText, TerminalSquare, Monitor } from "lucide-react"
+import { useTheme } from "./theme-provider"
 
-// Create a context for the command palette
 type CommandPaletteContextType = {
   isOpen: boolean
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>
@@ -21,7 +21,6 @@ const CommandPaletteContext = createContext<
   CommandPaletteContextType | undefined
 >(undefined)
 
-// Provider component
 export function CommandPaletteProvider({
   children,
 }: {
@@ -30,7 +29,6 @@ export function CommandPaletteProvider({
   const [isOpen, setIsOpen] = useState(false)
   const [isMobileDevice, setIsMobileDevice] = useState(false)
 
-  // Check if device is touch-enabled on mount
   useEffect(() => {
     setIsMobileDevice(
       "ontouchstart" in window ||
@@ -66,13 +64,10 @@ export function CommandPaletteProvider({
   )
 }
 
-// Hook to use the command palette context
 export function useCommandPalette() {
   const context = useContext(CommandPaletteContext)
   if (context === undefined) {
-    throw new Error(
-      "useCommandPalette must be used within a CommandPaletteProvider"
-    )
+    throw new Error("useCommandPalette must be used within a CommandPaletteProvider")
   }
   return context
 }
@@ -87,58 +82,73 @@ type CommandItem = {
   category: string
 }
 
+const overlayStyle: React.CSSProperties = {
+  position: "fixed",
+  inset: 0,
+  zIndex: 50,
+  overflow: "hidden",
+  backgroundColor: "rgba(0,0,0,0.3)",
+  backdropFilter: "blur(4px)",
+  display: "flex",
+  alignItems: "flex-start",
+  justifyContent: "center",
+}
+
+const dialogStyle: React.CSSProperties = {
+  backgroundColor: "var(--bg-elevated)",
+  border: "1px solid var(--border)",
+  boxShadow: "0 25px 50px rgba(0,0,0,0.5)",
+  overflow: "hidden",
+  borderRadius: "0",
+  width: "100%",
+  maxWidth: "28rem",
+  marginTop: "4rem",
+}
+
+const inputBoxStyle: React.CSSProperties = {
+  backgroundColor: "var(--surface)",
+  borderRadius: "6px",
+  border: "1px solid var(--border)",
+  transition: "border-color 0.15s ease, box-shadow 0.15s ease",
+}
+
 export function CommandPalette() {
   const { isOpen, setIsOpen, isMobileDevice } = useCommandPalette()
+  const { toggleTheme } = useTheme()
   const [query, setQuery] = useState("")
   const [selectedIndex, setSelectedIndex] = useState(0)
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
   const selectedItemRef = useRef<HTMLDivElement>(null)
 
-  // Navigation items
   const pages = [
-    { id: "home", name: "Home", path: "/" },
-    { id: "blog", name: "Blog", path: "/blog" },
-    { id: "projects", name: "Projects", path: "/projects" },
+    { id: "home", name: "Home", path: "/", icon: <Command className="w-4 h-4" /> },
+    { id: "blog", name: "Blog", path: "/blog", icon: <FileText className="w-4 h-4" /> },
+    { id: "projects", name: "Projects", path: "/projects", icon: <TerminalSquare className="w-4 h-4" /> },
+    { id: "uses", name: "Uses", path: "/uses", icon: <Monitor className="w-4 h-4" /> },
   ]
 
-  // Sections to jump to
   const sections = [
     { id: "about", name: "About Me", selector: "section.about-me" },
-    {
-      id: "blog-section",
-      name: "Blog Posts",
-      selector: "section.blog-section",
-    },
+    { id: "blog-section", name: "Blog Posts", selector: "section.blog-section" },
     { id: "links", name: "Social Links", selector: "section.links-section" },
   ]
 
-  // Theme actions
   const actions = [
-    {
-      id: "source",
-      name: "View Source Code",
-      url: "https://github.com/sudhanshu-bharti/my-blog",
-    },
-    { id: "contact", name: "Contact Me", url: "mailto:itsmeshubbb@gmail.com" },
-    {
-      id: "resume",
-      name: "View Resume",
-      url: "https://drive.google.com/file/d/1NzGhemYC099_I0vO0z2UaeHrgjs9rXy1/view?usp=sharing",
-    },
+    { id: "theme", name: "Toggle Theme", action: () => { toggleTheme(); setIsOpen(false) }, icon: <SunMoon className="w-4 h-4" /> },
+    { id: "copy-email", name: "Copy Email", action: () => { navigator.clipboard.writeText("itsmeshubbb@gmail.com"); setIsOpen(false) }, icon: <Mail className="w-4 h-4" /> },
+    { id: "source", name: "View Source Code", action: () => { window.open("https://github.com/sudhanshu-bharti/my-blog", "_blank"); setIsOpen(false) }, icon: <Command className="w-4 h-4" /> },
+    { id: "contact", name: "Contact Me", action: () => { window.open("mailto:itsmeshubbb@gmail.com", "_blank"); setIsOpen(false) }, icon: <Mail className="w-4 h-4" /> },
+    { id: "resume", name: "View Resume", action: () => { window.open("https://drive.google.com/file/d/1NzGhemYC099_I0vO0z2UaeHrgjs9rXy1/view?usp=sharing", "_blank"); setIsOpen(false) }, icon: <FileText className="w-4 h-4" /> },
   ]
 
-  // Combine all items into commands
   const commands: CommandItem[] = [
     ...pages.map((page) => ({
       id: `page-${page.id}`,
       name: page.name,
       description: `Go to ${page.name} page`,
-      icon: <Command className="w-4 h-4" />,
-      onSelect: () => {
-        router.push(page.path)
-        setIsOpen(false)
-      },
+      icon: page.icon || <Command className="w-4 h-4" />,
+      onSelect: () => { router.push(page.path); setIsOpen(false) },
       keywords: [page.name.toLowerCase(), "navigate", "page", "go"],
       category: "Pages",
     })),
@@ -148,23 +158,13 @@ export function CommandPalette() {
       description: `Jump to ${section.name} section`,
       icon: <Command className="w-4 h-4" />,
       onSelect: () => {
-        // First check if we're on the homepage
-        const isHomePage =
-          window.location.pathname === "/" ||
-          window.location.pathname === "/index" ||
-          window.location.pathname === ""
-
+        const isHomePage = window.location.pathname === "/" || window.location.pathname === ""
         if (!isHomePage) {
-          // If not on homepage, navigate there first and then scroll after page load
-          router.push("/")
-          // Use localStorage to indicate which section to scroll to after navigation
           localStorage.setItem("scrollToSection", section.selector)
+          router.push("/")
         } else {
-          // If already on homepage, scroll directly
-          const element = document.querySelector(section.selector)
-          if (element) {
-            element.scrollIntoView({ behavior: "smooth", block: "start" })
-          }
+          const el = document.querySelector(section.selector)
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" })
         }
         setIsOpen(false)
       },
@@ -174,73 +174,45 @@ export function CommandPalette() {
     ...actions.map((action) => ({
       id: `action-${action.id}`,
       name: action.name,
-      onSelect: () => {
-        if (action.url) {
-          window.open(action.url, "_blank")
-          setIsOpen(false)
-        }
-      },
+      icon: action.icon,
+      onSelect: action.action,
       keywords: [action.name.toLowerCase(), "action"],
       category: "Actions",
     })),
   ]
 
-  // Filter commands based on search query
-  const filteredCommands =
-    query === ""
-      ? commands
-      : commands.filter(
-        (command) =>
-          command.name.toLowerCase().includes(query.toLowerCase()) ||
-          command.description?.toLowerCase().includes(query.toLowerCase()) ||
-          command.keywords?.some((keyword) =>
-            keyword.includes(query.toLowerCase())
-          )
+  const filteredCommands = query === ""
+    ? commands
+    : commands.filter(
+        (c) =>
+          c.name.toLowerCase().includes(query.toLowerCase()) ||
+          c.description?.toLowerCase().includes(query.toLowerCase()) ||
+          c.keywords?.some((k) => k.includes(query.toLowerCase()))
       )
 
-  // Group commands by category
-  const groupedCommands = filteredCommands.reduce<
-    Record<string, CommandItem[]>
-  >((acc, command) => {
-    if (!acc[command.category]) {
-      acc[command.category] = []
-    }
-    acc[command.category].push(command)
+  const groupedCommands = filteredCommands.reduce<Record<string, CommandItem[]>>((acc, c) => {
+    if (!acc[c.category]) acc[c.category] = []
+    acc[c.category].push(c)
     return acc
   }, {})
 
-  // Flatten grouped commands for selection
-  const flattenedFilteredCommands = filteredCommands
+  useEffect(() => { setSelectedIndex(0) }, [query])
 
   useEffect(() => {
-    // Reset selected index when query changes
-    setSelectedIndex(0)
-  }, [query])
-
-  useEffect(() => {
-    const scrollToSection = localStorage.getItem("scrollToSection")
-    if (scrollToSection) {
-      const timer = setTimeout(() => {
-        const element = document.querySelector(scrollToSection)
-        if (element) {
-          element.scrollIntoView({ behavior: "smooth", block: "start" })
-        }
+    const stored = localStorage.getItem("scrollToSection")
+    if (stored) {
+      const t = setTimeout(() => {
+        const el = document.querySelector(stored)
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" })
         localStorage.removeItem("scrollToSection")
       }, 500)
-
-      return () => clearTimeout(timer)
+      return () => clearTimeout(t)
     }
   }, [])
-  useEffect(() => {
-    if (isOpen && inputRef.current) {
-      inputRef.current.focus()
-      document.body.style.overflow = "hidden"
-      document.documentElement.style.overflow = "hidden"
-    } else {
-      document.body.style.overflow = ""
-      document.documentElement.style.overflow = ""
-    }
 
+  useEffect(() => {
+    document.body.style.overflow = isOpen ? "hidden" : ""
+    document.documentElement.style.overflow = isOpen ? "hidden" : ""
     return () => {
       document.body.style.overflow = ""
       document.documentElement.style.overflow = ""
@@ -248,219 +220,172 @@ export function CommandPalette() {
   }, [isOpen])
 
   useEffect(() => {
-    if (selectedItemRef.current) {
-      selectedItemRef.current.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      })
+    if (isOpen) {
+      const t = setTimeout(() => inputRef.current?.focus(), 10)
+      return () => clearTimeout(t)
     }
+  }, [isOpen])
+
+  useEffect(() => {
+    selectedItemRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
   }, [selectedIndex])
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault()
-        setSelectedIndex((prevIndex) =>
-          prevIndex < flattenedFilteredCommands.length - 1
-            ? prevIndex + 1
-            : prevIndex
-        )
+        setSelectedIndex((p) => p < filteredCommands.length - 1 ? p + 1 : p)
         break
       case "ArrowUp":
         e.preventDefault()
-        setSelectedIndex((prevIndex) =>
-          prevIndex > 0 ? prevIndex - 1 : prevIndex
-        )
+        setSelectedIndex((p) => p > 0 ? p - 1 : p)
         break
       case "Enter":
         e.preventDefault()
-        if (flattenedFilteredCommands.length > 0) {
-          flattenedFilteredCommands[selectedIndex].onSelect()
-        }
+        if (filteredCommands.length > 0) filteredCommands[selectedIndex].onSelect()
         break
       case "Escape":
         e.preventDefault()
         setIsOpen(false)
         break
-      default:
-        break
     }
   }
 
-  // Touch event handlers for mobile devices
-  const handleTouchStart = (index: number) => {
-    setSelectedIndex(index)
-  }
-
-  const handleTouchEnd = (item: CommandItem) => {
-    item.onSelect()
-  }
-
   if (!isOpen) return null
+
   return (
     <div
-      className="fixed inset-0 z-50 overflow-hidden bg-zinc-900/50 backdrop-blur-sm flex items-start justify-center"
+      style={overlayStyle}
       onClick={() => setIsOpen(false)}
     >
       <div
-        className={`relative w-full ${isMobileDevice ? "max-w-full h-full" : "max-w-md mt-16 sm:mt-20"
-          }`}
+        style={{ ...dialogStyle, ...(isMobileDevice ? { borderRadius: 0, maxWidth: "100%", height: "100vh", marginTop: 0 } : { borderRadius: 8 }) }}
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={handleKeyDown}
       >
-        <div
-          className={`bg-zinc-900 border border-zinc-700/50 shadow-2xl overflow-hidden ${isMobileDevice ? "h-full rounded-none" : "rounded-xl"
-            }`}
-        >
-          {/* Search input */}
-          <div className="relative p-3 sm:p-4 border-b border-zinc-800">
-            <div className="flex items-center gap-2 sm:gap-3 px-2 sm:px-3 py-2 sm:py-2.5 bg-zinc-800/50 rounded-lg focus-within:ring-1 focus-within:ring-accent/30 transition-all duration-200">
-              <Command className="w-4 h-4 sm:w-5 sm:h-5 text-zinc-400" />
-              <input
-                ref={inputRef}
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={handleKeyDown}
-                className="flex-1 bg-transparent outline-none text-zinc-200 placeholder-zinc-500 text-sm sm:text-base"
-                placeholder="Search commands..."
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck="false"
-              />
-              {isMobileDevice ? (
-                <button
-                  className="p-1.5 text-zinc-400 hover:text-zinc-200 focus:outline-none"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setIsOpen(false)
-                  }}
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              ) : (
-                <kbd className="hidden sm:flex px-2 py-0.5 text-xs bg-zinc-800 border border-zinc-700 rounded text-zinc-400">
-                  ESC
-                </kbd>
-              )}
-            </div>
-          </div>{" "}
-          {/* Results */}
-          <div
-            className={`
-            ${isMobileDevice
-                ? "h-[calc(100vh-9rem)]"
-                : "max-h-[60vh] sm:max-h-[70vh]"
-              } 
-            overflow-y-auto py-2 custom-scrollbar
-          `}
-          >
-            {Object.entries(groupedCommands).length > 0 ? (
-              Object.entries(groupedCommands).map(([category, items]) => (
-                <div key={category} className="px-2 mb-2">
-                  <div className="text-xs text-zinc-500 font-medium px-3 py-1.5 uppercase tracking-wider">
-                    {category}
-                  </div>
-                  <div className="mt-1">
-                    {items.map((item, index) => {
-                      const isSelected =
-                        filteredCommands.indexOf(item) === selectedIndex
-                      return (
-                        <div
-                          key={item.id}
-                          ref={isSelected ? selectedItemRef : null}
-                          onClick={() => item.onSelect()}
-                          className={`
-                            flex items-center gap-2 sm:gap-3 
-                            ${isMobileDevice
-                              ? "px-3 py-3.5"
-                              : "px-2 sm:px-3 py-2 sm:py-2.5"
-                            } 
-                            rounded-lg cursor-pointer
-                            ${isSelected
-                              ? "bg-accent/10 text-accent"
-                              : "text-zinc-300 hover:bg-zinc-800/50 active:bg-zinc-800"
-                            }
-                            transition-colors duration-100
-                            ${isMobileDevice ? "touch-manipulation" : ""}
-                          `}
-                        >
-                          {/* Left icon */}
-                          <div
-                            className={`w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center rounded-md border ${isSelected
-                                ? "border-accent/20 bg-accent/5 text-accent"
-                                : "border-zinc-700 bg-zinc-800 text-zinc-400"
-                              }`}
-                          >
-                            {item.icon || <Command className="w-3.5 h-3.5" />}{" "}
-                          </div>
-                          {/* Command content */}
-                          <div className="flex-1 min-w-0">
-                            <div className="font-medium truncate">
-                              {item.name}
-                            </div>
-                            {item.description && (
-                              <div
-                                className={`text-xs truncate ${isSelected
-                                    ? "text-accent/70"
-                                    : "text-zinc-500"
-                                  }`}
-                              >
-                                {item.description}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="flex flex-col items-center justify-center py-12 text-zinc-500">
-                <p>No results found</p>
-                <p className="text-sm mt-1">Try searching for something else</p>
-              </div>
-            )}{" "}
-          </div>{" "}
-          {/* Footer */}
-          {!isMobileDevice ? (
-            <div className="p-3 border-t border-zinc-800 bg-zinc-900/80 text-center text-xs text-zinc-500">
-              <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-                <div className="flex items-center">
-                  <kbd className="px-1.5 py-0.5 text-xs bg-zinc-800 border border-zinc-700 rounded text-zinc-300 mr-1">
-                    ↑
-                  </kbd>
-                  <kbd className="px-1.5 py-0.5 text-xs bg-zinc-800 border border-zinc-700 rounded text-zinc-300 mr-1">
-                    ↓
-                  </kbd>
-                  <span>to navigate</span>
-                </div>
-                <div className="flex items-center">
-                  <kbd className="px-1.5 py-0.5 text-xs bg-zinc-800 border border-zinc-700 rounded text-zinc-300 mr-1">
-                    enter
-                  </kbd>
-                  <span>to select</span>
-                </div>
-                <div className="flex items-center">
-                  <kbd className="px-1.5 py-0.5 text-xs bg-zinc-800 border border-zinc-700 rounded text-zinc-300 mr-1">
-                    esc
-                  </kbd>
-                  <span>to close</span>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="sticky bottom-0 p-4 border-t border-zinc-800 bg-zinc-900/95 backdrop-blur-sm text-center">
-              <button
-                onClick={() => setIsOpen(false)}
-                className="w-full py-3 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 text-zinc-200 rounded-lg transition-colors"
-              >
-                Close
+        {/* Search */}
+        <div style={{ padding: "0.75rem 1rem", borderBottom: "1px solid var(--border)" }}>
+          <div style={{ ...inputBoxStyle, padding: "0.5rem 0.75rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <Command className="w-4 h-4 shrink-0" style={{ color: "var(--fg-dim)" }} />
+            <input
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: "var(--fg)", fontSize: "0.875rem" }}
+              placeholder="Search commands..."
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck="false"
+            />
+            {isMobileDevice ? (
+              <button onClick={(e) => { e.stopPropagation(); setIsOpen(false) }} style={{ background: "none", border: "none", padding: "0.375rem", color: "var(--fg-dim)", cursor: "pointer" }}>
+                <X className="w-5 h-5" />
               </button>
+            ) : (
+              <kbd style={{ display: "none", padding: "0.125rem 0.375rem", fontSize: "0.625rem", backgroundColor: "var(--surface)", border: "1px solid var(--border)", borderRadius: 4, color: "var(--fg-dim)", fontFamily: "monospace" }}>
+                ESC
+              </kbd>
+            )}
+          </div>
+        </div>
+
+        {/* Results */}
+        <div
+          style={{
+            maxHeight: isMobileDevice ? "calc(100vh - 9rem)" : "60vh",
+            overflowY: "auto",
+            padding: "0.5rem 0",
+            WebkitOverflowScrolling: "touch",
+          }}
+          className="[&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']"
+        >
+          {Object.entries(groupedCommands).length > 0 ? (
+            Object.entries(groupedCommands).map(([category, items]) => (
+              <div key={category} style={{ marginBottom: "0.5rem" }}>
+                <div style={{ padding: "0.375rem 0.75rem", fontSize: "0.625rem", fontWeight: 600, color: "var(--fg-dim)", textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                  {category}
+                </div>
+                <div>
+                  {items.map((item, index) => {
+                    const isSelected = filteredCommands.indexOf(item) === selectedIndex
+                    return (
+                      <div
+                        key={item.id}
+                        ref={isSelected ? selectedItemRef : null}
+                        onClick={() => item.onSelect()}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "0.75rem",
+                          padding: isMobileDevice ? "0.875rem 0.75rem" : "0.5rem 0.75rem",
+                          borderRadius: 6,
+                          cursor: "pointer",
+                          backgroundColor: isSelected ? "var(--accent-glow)" : "transparent",
+                          color: isSelected ? "var(--accent)" : "var(--fg-muted)",
+                          transition: "background-color 0.1s ease, color 0.1s ease",
+                        }}
+                        onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.backgroundColor = "var(--surface-hover)" }}
+                        onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.backgroundColor = "transparent" }}
+                        className={isMobileDevice ? "touch-manipulation" : ""}
+                      >
+                        <div style={{
+                          width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center",
+                          borderRadius: 4, border: `1px solid ${isSelected ? "var(--accent)" : "var(--border)"}`,
+                          backgroundColor: isSelected ? "var(--accent-glow)" : "var(--surface)",
+                          color: isSelected ? "var(--accent)" : "var(--fg-dim)",
+                          transition: "all 0.15s ease",
+                        }}>
+                          {item.icon || <Command className="w-3.5 h-3.5" />}
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: isSelected ? "var(--accent)" : "var(--fg)" }}>
+                            {item.name}
+                          </div>
+                          {item.description && (
+                            <div style={{ fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: isSelected ? "var(--accent)" : "var(--fg-dim)" }}>
+                              {item.description}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ))
+          ) : (
+            <div style={{ padding: "3rem 1rem", textAlign: "center", color: "var(--fg-dim)" }}>
+              <p>No results found</p>
+              <p style={{ fontSize: "0.875rem", marginTop: "0.25rem" }}>Try searching for something else</p>
             </div>
           )}
         </div>
+
+        {/* Footer */}
+        {!isMobileDevice && (
+          <div style={{ padding: "0.75rem", borderTop: "1px solid var(--border)", backgroundColor: "var(--bg-elevated)", textAlign: "center" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0.75rem 1rem", fontSize: "0.6875rem", color: "var(--fg-dim)" }}>
+              <span><kbd style={{ padding: "0.125rem 0.375rem", backgroundColor: "var(--surface)", border: "1px solid var(--border)", borderRadius: 4, marginRight: 4, color: "var(--fg-muted)", fontFamily: "monospace" }}>↑</kbd><kbd style={{ padding: "0.125rem 0.375rem", backgroundColor: "var(--surface)", border: "1px solid var(--border)", borderRadius: 4, marginRight: 4, color: "var(--fg-muted)", fontFamily: "monospace" }}>↓</kbd>to navigate</span>
+              <span><kbd style={{ padding: "0.125rem 0.375rem", backgroundColor: "var(--surface)", border: "1px solid var(--border)", borderRadius: 4, marginRight: 4, color: "var(--fg-muted)", fontFamily: "monospace" }}>enter</kbd>to select</span>
+              <span><kbd style={{ padding: "0.125rem 0.375rem", backgroundColor: "var(--surface)", border: "1px solid var(--border)", borderRadius: 4, marginRight: 4, color: "var(--fg-muted)", fontFamily: "monospace" }}>esc</kbd>to close</span>
+            </div>
+          </div>
+        )}
+
+        {isMobileDevice && (
+          <div style={{ position: "sticky", bottom: 0, padding: "1rem", borderTop: "1px solid var(--border)", backgroundColor: "var(--bg-elevated)" }}>
+            <button
+              onClick={() => setIsOpen(false)}
+              style={{ width: "100%", padding: "0.75rem", backgroundColor: "var(--surface)", border: "1px solid var(--border)", borderRadius: 6, color: "var(--fg)", fontSize: "0.875rem", cursor: "pointer", transition: "background-color 0.15s ease" }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "var(--surface-hover)"}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "var(--surface)"}
+            >
+              Close
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

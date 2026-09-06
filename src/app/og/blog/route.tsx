@@ -31,7 +31,7 @@ export async function GET(request: Request) {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#111",
+          backgroundColor: "#050505",
           fontFamily: "Geist Mono",
           padding: "40px",
           position: "relative",
@@ -59,7 +59,7 @@ export async function GET(request: Request) {
         >
           <span
             style={{
-              color: "#ff6b35",
+              color: "#0EA5E9",
               fontSize: 48,
               flexShrink: 0,
             }}
@@ -69,7 +69,7 @@ export async function GET(request: Request) {
           <h1
             style={{
               fontSize: 48,
-              color: "#fff",
+              color: "#f2f0eb",
               margin: 0,
               lineHeight: 1.2,
               wordBreak: "break-word",

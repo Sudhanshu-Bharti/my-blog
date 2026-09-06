@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 import { getPosts } from "@/lib/blog"
-import { Micrographic } from "./micrographics"
+import { Reveal, RevealStagger } from "@/components/reveal"
 
 const posts = getPosts()
   .sort((a, b) => {
@@ -9,7 +9,7 @@ const posts = getPosts()
       const dateA = a?.metadata?.date ? new Date(a.metadata.date).getTime() : 0
       const dateB = b?.metadata?.date ? new Date(b.metadata.date).getTime() : 0
       return dateB - dateA
-    } catch (error) {
+    } catch {
       return 0
     }
   })
@@ -17,78 +17,55 @@ const posts = getPosts()
 
 export function BlogSection() {
   return (
-    <section className="mb-16 animate-fade-in-up blog-section">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold flex items-center text-white">
-          <span className="text-accent mr-2">{"~"}</span>
-          blog
-        </h2>
-        <Link
-          href="/blog"
-          className="flex items-center gap-1 text-sm text-zinc-400 hover:text-accent group transition-colors duration-200"
-        >
-          <span>all posts</span>
-          <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </Link>
-      </div>
+    <section className="mb-16 sm:mb-20 md:mb-24">
+      <Reveal className="mb-6 sm:mb-8">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <span className="text-[var(--accent)] text-sm font-mono font-bold">005</span>
+            <div className="h-px w-8 sm:w-12 bg-[var(--border)]" />
+            <span className="text-xs font-mono text-[var(--fg-dim)] uppercase tracking-[0.15em] hidden sm:inline">
+              writing
+            </span>
+          </div>
+          <Link
+            href="/blog"
+            className="flex items-center gap-2 text-xs font-mono text-[var(--fg-dim)] hover:text-[var(--accent)] transition-colors"
+          >
+            <span className="hidden sm:inline">all posts</span>
+            <ArrowUpRight className="w-3 h-3" />
+          </Link>
+        </div>
+      </Reveal>
 
-      <div className="relative bg-zinc-900/40 backdrop-blur-sm rounded-lg p-4 border border-zinc-800/50">
-        {/* Subtle gradient background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-accent/5 to-transparent rounded-lg opacity-30"></div>
-        <Micrographic
-          variant="corner"
-          className="right-2 top-2 h-20 w-24 text-white/8"
-        />
-        <Micrographic
-          variant="signal"
-          className="bottom-3 left-3 h-8 w-36 text-accent/20"
-        />
-
-        <div className="space-y-4 relative z-10">
+      <RevealStagger>
+        <div className="divide-y divide-[var(--border)]">
           {posts.map((post, index) => (
-            <div
+            <Link
               key={index}
-              className="flex flex-col sm:flex-row justify-between items-start sm:items-center group py-2 border-b border-zinc-800/30 last:border-0"
+              href={`/blog/${post.slug}`}
+              className="group block py-4 sm:py-5 flex items-center justify-between hover:bg-[var(--surface-hover)] -mx-2 px-2 transition-colors"
+              style={{ transition: "background-color 0.15s ease" }}
             >
-              <div className="flex items-center">
-                <div className="w-1 h-1 rounded-full bg-accent/60 mr-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
-                <Link
-                  href={`/blog/${post.slug}`}
-                  className="text-zinc-300 hover:text-accent transition-colors duration-200"
-                >
-                  {post && post.metadata && post.metadata.title
-                    ? post.metadata.title.toLowerCase()
-                    : "Untitled Post"}
-                </Link>
+              <div className="flex items-center gap-3 sm:gap-5">
+                <span className="text-[var(--fg-ghost)] font-mono text-xs w-4 sm:w-5">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="text-[var(--fg)] group-hover:text-[var(--accent)] transition-colors text-[14px] sm:text-[15px]">
+                  {post.metadata?.title?.toLowerCase() || "untitled"}
+                </span>
               </div>
-
-              <span className="text-xs text-zinc-500 mt-1 sm:mt-0 bg-zinc-800/50 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-mono text-[var(--fg-dim)]">
                 {post?.metadata?.date
-                  ? formatDate(post.metadata.date)
-                  : "no date"}
+                  ? new Date(post.metadata.date).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                    }).toLowerCase()
+                  : "—"}
               </span>
-            </div>
+            </Link>
           ))}
         </div>
-      </div>
+      </RevealStagger>
     </section>
   )
-}
-
-function formatDate(dateString: string) {
-  try {
-    const date = new Date(dateString)
-    if (isNaN(date.getTime())) {
-      return "invalid date"
-    }
-    return date
-      .toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })
-      .toLowerCase()
-  } catch (error) {
-    return "invalid date"
-  }
 }

@@ -19,11 +19,13 @@ export default {
     extend: {
       fontFamily: {
         mono: ["var(--font-geist-mono)"],
+        sans: ["var(--font-dm-sans)", "system-ui", "sans-serif"],
+        serif: ["var(--font-dm-serif)", "Georgia", "serif"],
       },
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
-        accent: "#FFC300",
+        accent: "rgb(var(--accent-rgb) / <alpha-value>)",
       },
     },
   },
