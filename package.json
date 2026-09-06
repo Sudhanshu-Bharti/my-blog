@@ -16,7 +16,7 @@
     "lucide-react": "^0.456.0",
     "motion": "^12.18.1",
     "next": "16.2.4",
-    "next-mdx-remote": "^5.0.0",
+    "next-mdx-remote": "^6.0.0",
     "react": "19.0.0-rc-66855b96-20241106",
     "react-dom": "19.0.0-rc-66855b96-20241106",
     "shiki": "^1.22.2",
