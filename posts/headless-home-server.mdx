@@ -1,0 +1,106 @@
+---
+title: "Turning an Old 4GB RAM Laptop into a Headless Home Server"
+description: "Had a dusty 4GB laptop lying around, so I made it my own little server."
+date: "November 22, 2026"
+---
+
+# Why a dusty laptop tho?
+
+So I had this old Dell Inspiron 15-3552 just sitting in a corner. Intel Pentium N3710, 4GB RAM, 1TB HDD. Basically a paperweight at this point. I could've thrown some bloated desktop OS on it and listened to it scream like a jet engine, but nah. I turned it into a headless Debian 12 server and named it `seashore`.
+
+Why? Because having your own Git server, syncing your own files and watching your own services is hella fun. And honestly, way better than paying for cloud stuff just to host my random side projects.
+
+But here's the thing. **4GB of RAM.**
+
+You can't just throw heavy dashboards or Electron apps or big chunky platforms on a box like this and pray. Every MB counts. So the plan was simple: a clean, private, no-bloat setup that barely touches memory.
+
+---
+
+## The Base Setup: No GUI, Locked Down
+
+First thing, no GUI. Desktop environments eat hundreds of MBs just sitting idle, and I'm gonna SSH into it anyway, so what's the point.
+
+* **OS:** Debian 12, minimal. Rock solid, no nonsense.
+* **Lid close:** Turned off suspend on lid close, so I can keep the laptop shut and tucked away like a tiny server.
+* **Networking:** I'm on a shared PG network, so exposing ports publicly? Terrible idea. I set up **Tailscale** so the whole server lives privately on my tailnet (`100.x.y.z`), and locked **UFW** so inbound traffic only comes through `tailscale0`.
+
+*(Small tip: if typing raw Tailscale IPs every time you `git push` or SSH in gets annoying, turn on MagicDNS or add a short `Host` alias in your `~/.ssh/config`. Cleaner URLs, and no IPs leaking in your screenshots.)*
+
+---
+
+## The Stack (Total RAM: ~100 MiB)
+
+Once Docker was up, I had to be picky about which containers actually get a spot on this thing. Here's what made it (and what didn't):
+
+### 1. Gogs (Self-Hosted Git)
+
+I wanted my own private Git server. **Gitea** is great, no doubt, but **Gogs** with SQLite is noticeably lighter and does everything I need.
+
+* Mapped Git-over-SSH to host port `10022` so it doesn't fight with the host's SSH.
+* Turned off self-registration and Gravatar in `app.ini` (nobody else is signing up on my box lol).
+* **RAM usage:** ~48 MiB.
+
+### 2. Syncthing (File Sync)
+
+Instead of using Google Drive or whatever to move configs, notes and half-done project folders between my PC, phone and `seashore`, I spun up **Syncthing**. It just quietly keeps everything in sync over my tailnet. Love it.
+
+* **RAM usage:** ~45 MiB.
+
+### 3. Gatus (Uptime Monitoring)
+
+With stuff running, I wanted a little dashboard to see if everything's alive. My first thought was **Uptime Kuma** (everyone recommends it), but after checking how much it eats, **Gatus** won easily.
+
+Gatus is written in Go and you configure it with just YAML. No heavy web runtime chilling in the background. I added HTTP checks for Gogs (`:3000`) and Syncthing (`:8384`) every 60 seconds, plus SQLite so the history survives container restarts:
+
+```yaml
+storage:
+  type: sqlite
+  path: /data/data.db
+
+endpoints:
+  - name: gogs
+    url: "http://100.x.y.z:3000"
+    interval: 60s
+    conditions:
+      - "[STATUS] == 200"
+  - name: syncthing
+    url: "http://100.x.y.z:8384"
+    interval: 60s
+    conditions:
+      - "[STATUS] == 200"
+```
+
+* **RAM usage:** ~8.8 MiB. Yes. Under 9 MB. Crazy.
+
+---
+
+## Stuff I Skipped On Purpose
+
+Ngl I was tempted to rice the terminal. Fancy prompts, heavy themes, extra daemons, maybe even Coolify.
+
+Did I? Nope.
+
+On a 4GB Pentium box, keeping it minimal IS the flex. This way ~2.6 GiB of RAM stays free and swap sits at `0B`, so it stays snappy whenever I actually wanna spin up a test container or run some scripts.
+
+---
+
+## The Final Numbers
+
+Running `free -h && docker stats --no-stream` says it all:
+
+```text
+               total        used        free      shared  buff/cache   available
+Mem:           3.7Gi       1.2Gi       563Mi       2.9Mi       2.3Gi       2.6Gi
+Swap:          975Mi          0B       975Mi
+
+NAME        CPU %     MEM USAGE / LIMIT
+gatus       0.00%     8.84MiB / 3.737GiB
+gogs        0.00%     48.43MiB / 3.737GiB
+syncthing   0.88%     45.06MiB / 3.737GiB
+```
+
+All three services together take around **102 MiB of RAM**. Not bad for a Pentium laptop that was just collecting dust.
+
+---
+
+**P.S.:** If you've got an old 4GB laptop lying around, don't throw it out and please don't put Windows on it. Put Debian on it, hide it behind Tailscale, pick light Go/C tools over bloated stuff, and boom, you've got your own private cloud. Meet ya soon. Byee :)

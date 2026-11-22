@@ -1,7 +1,12 @@
 import { Code2, Layers, Cpu, Terminal, PenTool } from "lucide-react"
-import {
-  type SkillCategory,
-} from "../components/git-commit-skills"
+import React from "react"
+
+export type SkillCategory = {
+  name: string
+  icon: React.ReactNode
+  color: string
+  skills: string[]
+}
 
 export const skillCategories: SkillCategory[] = [
     {

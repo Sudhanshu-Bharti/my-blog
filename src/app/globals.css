@@ -10,100 +10,108 @@ html {
   scroll-behavior: smooth;
 }
 
-/* ── Color tokens ── */
+/* ── Color tokens (inspired by hancore.dev) ── */
 :root {
-  /* Dark mode — Black Forest base */
-  --bg: #1a2110;
-  --bg-elevated: #283618;
-  --surface: #2e3d1c;
-  --surface-hover: #354722;
+  /* Dark mode — Hancore Obsidian Base */
+  --bg: #0c0b0d;
+  --bg-elevated: #141317;
+  --surface: #18171c;
+  --surface-hover: #222027;
 
-  --fg: #FEFAE0;
-  --fg-muted: #d4cc9a;
-  --fg-dim: #8a8a60;
-  --fg-ghost: #4a5030;
+  --fg: #ede8df;
+  --fg-muted: #b3aea7;
+  --fg-dim: #8f8b84;
+  --fg-ghost: #726e68;
 
-  --accent: #DDA15E;
-  --accent-rgb: 221 161 94;
-  --accent-glow: rgba(221, 161, 94, 0.15);
-  --accent-hover: #e8b578;
+  --accent: #ff2fb3;
+  --accent-rgb: 255 47 179;
+  --accent-glow: rgba(255, 47, 179, 0.2);
+  --accent-hover: #ff5ec3;
 
-  --border: #354722;
-  --border-strong: #435a2a;
-  --border-hover: #556e34;
+  --border: #28262e;
+  --border-strong: #3a3843;
+  --border-hover: #44414f;
 
-  --emerald: #a3c96e;
-  --emerald-dim: rgba(163, 201, 110, 0.3);
-  --emerald-muted: rgba(163, 201, 110, 0.12);
+  --emerald: #2dd4bf;
+  --emerald-dim: rgba(45, 212, 191, 0.35);
+  --emerald-muted: rgba(45, 212, 191, 0.12);
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #FEFAE0;
+    --bg: #f5f2eb;
     --bg-elevated: #ffffff;
-    --surface: #f5f0c8;
-    --surface-hover: #ece7b8;
+    --surface: #eae4d8;
+    --surface-hover: #dfd8cb;
 
-    --fg: #283618;
-    --fg-muted: #606C38;
-    --fg-dim: #7a8a4a;
-    --fg-ghost: #b0be84;
+    --fg: #191816;
+    --fg-muted: #57534c;
+    --fg-dim: #807a70;
+    --fg-ghost: #b8b2a5;
 
-    --accent: #BC6C25;
-    --accent-rgb: 188 108 37;
-    --accent-glow: rgba(188, 108, 37, 0.12);
-    --accent-hover: #d07a2c;
+    --accent: #d62283;
+    --accent-rgb: 214 34 131;
+    --accent-glow: rgba(214, 34, 131, 0.15);
+    --accent-hover: #b5156c;
 
-    --border: #ddd8aa;
-    --border-strong: #cac490;
-    --border-hover: #b8b278;
+    --border: #ded7c8;
+    --border-strong: #c9c0ae;
+    --border-hover: #aba08c;
 
-    --emerald: #606C38;
-    --emerald-dim: rgba(96, 108, 56, 0.25);
-    --emerald-muted: rgba(96, 108, 56, 0.1);
+    --emerald: #0f766e;
+    --emerald-dim: rgba(15, 118, 110, 0.25);
+    --emerald-muted: rgba(15, 118, 110, 0.1);
   }
 }
 
 [data-theme="light"] {
-  --bg: #FEFAE0;
+  --bg: #f5f2eb;
   --bg-elevated: #ffffff;
-  --surface: #f5f0c8;
-  --surface-hover: #ece7b8;
-  --fg: #283618;
-  --fg-muted: #606C38;
-  --fg-dim: #7a8a4a;
-  --fg-ghost: #b0be84;
-  --accent: #BC6C25;
-  --accent-rgb: 188 108 37;
-  --accent-glow: rgba(188, 108, 37, 0.12);
-  --accent-hover: #d07a2c;
-  --border: #ddd8aa;
-  --border-strong: #cac490;
-  --border-hover: #b8b278;
-  --emerald: #606C38;
-  --emerald-dim: rgba(96, 108, 56, 0.25);
-  --emerald-muted: rgba(96, 108, 56, 0.1);
+  --surface: #eae4d8;
+  --surface-hover: #dfd8cb;
+
+  --fg: #191816;
+  --fg-muted: #57534c;
+  --fg-dim: #807a70;
+  --fg-ghost: #b8b2a5;
+
+  --accent: #d62283;
+  --accent-rgb: 214 34 131;
+  --accent-glow: rgba(214, 34, 131, 0.15);
+  --accent-hover: #b5156c;
+
+  --border: #ded7c8;
+  --border-strong: #c9c0ae;
+  --border-hover: #aba08c;
+
+  --emerald: #0f766e;
+  --emerald-dim: rgba(15, 118, 110, 0.25);
+  --emerald-muted: rgba(15, 118, 110, 0.1);
 }
 
 [data-theme="dark"] {
-  --bg: #1a2110;
-  --bg-elevated: #283618;
-  --surface: #2e3d1c;
-  --surface-hover: #354722;
-  --fg: #FEFAE0;
-  --fg-muted: #d4cc9a;
-  --fg-dim: #8a8a60;
-  --fg-ghost: #4a5030;
-  --accent: #DDA15E;
-  --accent-rgb: 221 161 94;
-  --accent-glow: rgba(221, 161, 94, 0.15);
-  --accent-hover: #e8b578;
-  --border: #354722;
-  --border-strong: #435a2a;
-  --border-hover: #556e34;
-  --emerald: #a3c96e;
-  --emerald-dim: rgba(163, 201, 110, 0.3);
-  --emerald-muted: rgba(163, 201, 110, 0.12);
+  --bg: #0c0b0d;
+  --bg-elevated: #141317;
+  --surface: #18171c;
+  --surface-hover: #222027;
+
+  --fg: #ede8df;
+  --fg-muted: #b3aea7;
+  --fg-dim: #8f8b84;
+  --fg-ghost: #726e68;
+
+  --accent: #ff2fb3;
+  --accent-rgb: 255 47 179;
+  --accent-glow: rgba(255, 47, 179, 0.2);
+  --accent-hover: #ff5ec3;
+
+  --border: #28262e;
+  --border-strong: #3a3843;
+  --border-hover: #44414f;
+
+  --emerald: #2dd4bf;
+  --emerald-dim: rgba(45, 212, 191, 0.35);
+  --emerald-muted: rgba(45, 212, 191, 0.12);
 }
 
 /* ── Smooth transitions on all color tokens ── */
@@ -148,7 +156,7 @@ body::before {
   inset: 0;
   pointer-events: none;
   z-index: 9999;
-  opacity: 0.035;
+  opacity: 0.02;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-repeat: repeat;
   background-size: 200px 200px;
@@ -157,6 +165,16 @@ body::before {
 [data-theme="light"] body::before,
 :root:not([data-theme="dark"]) body::before {
   display: none;
+}
+
+::selection {
+  background: var(--accent);
+  color: #0c0b0d;
+}
+
+[data-theme="light"] ::selection {
+  background: var(--accent);
+  color: #ffffff;
 }
 
 /* ── Link underline animation ── */
@@ -200,6 +218,15 @@ a.text-accent::after {
   text-decoration: var(--shiki-dark-text-decoration) !important;
 }
 
+[data-theme="light"] .shiki,
+[data-theme="light"] .shiki span {
+  color: var(--shiki-light) !important;
+  background-color: var(--shiki-light-bg) !important;
+  font-style: var(--shiki-light-font-style) !important;
+  font-weight: var(--shiki-light-font-weight) !important;
+  text-decoration: var(--shiki-light-text-decoration) !important;
+}
+
 .prose a:not(.anchor) {
   @apply no-underline;
 }
@@ -210,6 +237,7 @@ a.text-accent::after {
 
 .prose a.anchor {
   @apply relative no-underline;
+  color: inherit; /* take the heading's color, not typography's near-black link color */
 }
 
 .prose a.anchor::before {
@@ -248,6 +276,36 @@ a.text-accent::after {
 .prose code span {
   @apply font-medium;
   color: var(--fg);
+}
+
+.prose h1 {
+  @apply text-2xl font-semibold mt-10 mb-4;
+  color: var(--fg);
+}
+
+/* typography plugin defaults to near-black text, which vanishes in dark mode */
+.prose strong,
+.prose b,
+.prose h4,
+.prose th,
+.prose a:not(.anchor) {
+  color: var(--fg);
+}
+
+.prose em,
+.prose blockquote,
+.prose ol > li,
+.prose td {
+  color: var(--fg-muted);
+}
+
+.prose blockquote {
+  border-left-color: var(--border-strong);
+}
+
+.prose ul > li::marker,
+.prose ol > li::marker {
+  color: var(--fg-dim);
 }
 
 .prose h2 {

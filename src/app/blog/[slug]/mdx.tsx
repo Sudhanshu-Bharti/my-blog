@@ -1,7 +1,12 @@
-import { MDXRemote } from "next-mdx-remote/rsc"
+import * as jsxRuntimeDev from "react/jsx-dev-runtime"
+import * as jsxRuntimeProd from "react/jsx-runtime"
+import { serialize } from "next-mdx-remote/serialize"
 import Link from "next/link"
 import { Children, createElement, isValidElement } from "react"
 import { codeToHtml } from "shiki"
+
+const jsxRuntime =
+  process.env.NODE_ENV === "production" ? jsxRuntimeProd : jsxRuntimeDev
 
 function Table({ data }: { data: { headers: string[]; rows: string[][] } }) {
   let headers = data.headers.map((header, index) => (
@@ -72,15 +77,19 @@ async function Pre({
       return <code {...props}>{children}</code>
     }
 
-    const html = await codeToHtml(String(codeElement?.props.children), {
-      lang,
-      themes: {
-        dark: "vesper",
-        light: "vitesse-light",
-      },
-    })
+    try {
+      const html = await codeToHtml(String(codeElement?.props.children ?? ""), {
+        lang: lang || "text",
+        themes: {
+          dark: "vesper",
+          light: "vitesse-light",
+        },
+      })
 
-    return <div dangerouslySetInnerHTML={{ __html: html }} />
+      return <div dangerouslySetInnerHTML={{ __html: html }} />
+    } catch {
+      return <pre {...props}>{children}</pre>
+    }
   }
 
   // If not, return the component as is
@@ -102,17 +111,18 @@ function createHeading(level: number) {
   const HeadingComponent = ({ children }: { children: React.ReactNode }) => {
     const childrenString = Children.toArray(children).join("")
     const slug = slugify(childrenString)
-    return createElement(`h${level}`, { id: slug }, [
+    return createElement(
+      `h${level}`,
+      { id: slug },
       createElement(
         "a",
         {
           href: `#${slug}`,
-          key: `link-${slug}`,
           className: "anchor",
         },
         children,
       ),
-    ])
+    )
   }
   HeadingComponent.displayName = `Heading${level}`
   return HeadingComponent
@@ -131,11 +141,16 @@ const components = {
   Table,
 }
 
-export function MDX(props: any) {
-  return (
-    <MDXRemote
-      {...props}
-      components={{ ...components, ...(props.components ?? {}) }}
-    />
-  )
+export async function MDX({ source, components: customComponents }: any) {
+  const { compiledSource, frontmatter, scope } = await serialize(source, {}, true)
+
+  const fullScope = Object.assign({ opts: jsxRuntime }, { frontmatter }, scope)
+  const keys = Object.keys(fullScope)
+  const values = Object.values(fullScope)
+  const hydrateFn = Reflect.construct(Function, keys.concat(`${compiledSource}`))
+  const Content = hydrateFn.apply(hydrateFn, values).default
+
+  return Content({
+    components: { ...components, ...(customComponents ?? {}) },
+  })
 }

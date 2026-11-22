@@ -86,7 +86,7 @@ export function SpotifyPlayer() {
     fetchNowPlaying()
     intervalRef.current = setInterval(() => {
       fetchNowPlaying()
-    }, 1000)
+    }, 5000)
 
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current)

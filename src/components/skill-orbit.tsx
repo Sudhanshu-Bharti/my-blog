@@ -121,7 +121,7 @@ export function SkillOrbit({
           cx={centerX}
           cy={centerY}
           r={3}
-          fill="#FFC300"
+          fill="var(--accent)"
           opacity={0.8}
         />
 
@@ -133,7 +133,7 @@ export function SkillOrbit({
             cy={centerY}
             r={radius * ring}
             fill="none"
-            stroke="#1a1917"
+            stroke="var(--border)"
             strokeWidth={1}
             strokeDasharray={i === 2 ? "4 4" : "none"}
           />
@@ -155,8 +155,8 @@ export function SkillOrbit({
                 cx={x}
                 cy={y}
                 r={size}
-                fill={isFeatured ? "#FFC300" : "#2a2926"}
-                stroke={isFeatured ? "#FFC300" : "#1a1917"}
+                fill={isFeatured ? "var(--accent)" : "var(--surface)"}
+                stroke={isFeatured ? "var(--accent)" : "var(--border)"}
                 strokeWidth={isFeatured ? 0 : 1}
                 opacity={opacity}
                 className="transition-all duration-300 hover:r-2 hover:opacity-100"
@@ -167,7 +167,7 @@ export function SkillOrbit({
                   cy={y}
                   r={size + 4}
                   fill="none"
-                  stroke="#FFC300"
+                  stroke="var(--accent)"
                   strokeWidth={0.5}
                   opacity={0.3}
                 />
@@ -176,7 +176,7 @@ export function SkillOrbit({
                 x={x}
                 y={y + size + 10}
                 textAnchor="middle"
-                fill={isFeatured ? "#e4e2db" : "#5a5750"}
+                fill={isFeatured ? "var(--fg)" : "var(--fg-dim)"}
                 fontSize={isFeatured ? "7" : "5.5"}
                 fontFamily="var(--font-geist-mono), monospace"
                 className="select-none"

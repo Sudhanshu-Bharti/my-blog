@@ -62,7 +62,7 @@ export async function GET(request: Request) {
         >
           <span
             style={{
-              color: "#0EA5E9",
+              color: "#ff2fb3",
               fontSize: 48,
               flexShrink: 0,
             }}

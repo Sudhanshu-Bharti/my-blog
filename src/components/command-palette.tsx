@@ -87,8 +87,8 @@ const overlayStyle: React.CSSProperties = {
   inset: 0,
   zIndex: 50,
   overflow: "hidden",
-  backgroundColor: "rgba(0,0,0,0.3)",
-  backdropFilter: "blur(4px)",
+  backgroundColor: "rgba(0,0,0,0.65)",
+  backdropFilter: "blur(8px)",
   display: "flex",
   alignItems: "flex-start",
   justifyContent: "center",
@@ -96,8 +96,8 @@ const overlayStyle: React.CSSProperties = {
 
 const dialogStyle: React.CSSProperties = {
   backgroundColor: "var(--bg-elevated)",
-  border: "1px solid var(--border)",
-  boxShadow: "0 25px 50px rgba(0,0,0,0.5)",
+  border: "1px solid var(--border-strong)",
+  boxShadow: "0 25px 60px -15px rgba(0,0,0,0.8), 0 0 0 1px var(--border)",
   overflow: "hidden",
   borderRadius: "0",
   width: "100%",
