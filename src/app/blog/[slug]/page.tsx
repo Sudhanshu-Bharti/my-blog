@@ -2,9 +2,21 @@ import { notFound } from "next/navigation"
 import { MDX } from "./mdx"
 import { getPostBySlug } from "@/lib/blog"
 import Link from "next/link"
+import fs from "fs"
+import path from "path"
+
 
 type PageProps = {
   params: Promise<{ slug: string }>
+}
+
+export function generateStaticParams() {
+  const postsDir = path.join(process.cwd(), "posts")
+  const files = fs.readdirSync(postsDir).filter((file) => file.endsWith(".mdx"))
+
+  return files.map((file) => ({
+    slug: file.replace(/\.mdx$/, ""),
+  }))
 }
 
 export async function generateMetadata({ params }: PageProps) {
