@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { ImageResponse } from "next/og"
 
-// bundled locally so the build doesn't need internet access (self-hosted box)
 const loadFont = () => readFile(join(process.cwd(), "src/app/og/fonts/GeistMono-Regular.ttf"))
 
 export async function GET(request: Request) {
