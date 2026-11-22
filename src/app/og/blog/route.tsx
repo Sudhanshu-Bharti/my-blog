@@ -1,4 +1,5 @@
 export const dynamic = "force-static"
+
 import { ImageResponse } from "next/og"
 
 async function loadGoogleFont(font: string, text: string) {
@@ -6,11 +7,11 @@ async function loadGoogleFont(font: string, text: string) {
     text
   )}`
   const css = await (await fetch(url)).text()
-  const resource = css.match(/src: url\((.+)\) format\('(opentype|truetype)'\)/)
+  const resource = css.match(/src: url\((.+)\) format\('(opentype|truetype|woff2)'\)/)
 
   if (resource) {
     const response = await fetch(resource[1])
-    if (response.status == 200) {
+    if (response.status === 200) {
       return await response.arrayBuffer()
     }
   }
@@ -18,9 +19,8 @@ async function loadGoogleFont(font: string, text: string) {
   throw new Error("failed to load font data")
 }
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const title = searchParams.get("title") ?? "sudhanshu's blog"
+export async function GET() {
+  const title = "sudhanshu's blog"
 
   return new ImageResponse(
     (
@@ -38,18 +38,6 @@ export async function GET(request: Request) {
           position: "relative",
         }}
       >
-        <img
-          src="https://sudhanshubharti.netlify.app/alchemist.jpg"
-          style={{
-            position: "absolute",
-            bottom: "40px",
-            right: "40px",
-            width: "80px",
-            height: "80px",
-            borderRadius: "50%",
-          }}
-        />
-
         <div
           style={{
             display: "flex",

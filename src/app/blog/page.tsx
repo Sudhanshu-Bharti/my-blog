@@ -2,7 +2,17 @@ import { ScrambleText } from "@/components/scramble-text"
 import { PostsList } from "@/components/posts-list"
 import { getPosts } from "@/lib/blog"
 import { Metadata } from "next"
+import fs from "fs"
+import path from "path"
 
+export function generateStaticParams() {
+  const postsDir = path.join(process.cwd(), "posts")
+  const files = fs.readdirSync(postsDir).filter((file) => file.endsWith(".mdx"))
+
+  return files.map((file) => ({
+    slug: file.replace(/\.mdx$/, ""),
+  }))
+}
 const posts = getPosts().sort((a, b) => {
   try {
     const dateA = a?.metadata?.date ? new Date(a.metadata.date).getTime() : 0
