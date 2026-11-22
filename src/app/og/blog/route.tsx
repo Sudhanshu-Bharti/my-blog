@@ -1,23 +1,11 @@
 export const dynamic = "force-static"
 
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
 import { ImageResponse } from "next/og"
 
-async function loadGoogleFont(font: string, text: string) {
-  const url = `https://fonts.googleapis.com/css2?family=${font}&text=${encodeURIComponent(
-    text
-  )}`
-  const css = await (await fetch(url)).text()
-  const resource = css.match(/src: url\((.+)\) format\('(opentype|truetype|woff2)'\)/)
-
-  if (resource) {
-    const response = await fetch(resource[1])
-    if (response.status === 200) {
-      return await response.arrayBuffer()
-    }
-  }
-
-  throw new Error("failed to load font data")
-}
+// bundled locally so the build doesn't need internet access (self-hosted box)
+const loadFont = () => readFile(join(process.cwd(), "src/app/og/fonts/GeistMono-Regular.ttf"))
 
 export async function GET() {
   const title = "sudhanshu's blog"
@@ -77,7 +65,7 @@ export async function GET() {
       fonts: [
         {
           name: "Geist Mono",
-          data: await loadGoogleFont("Geist Mono", title),
+          data: await loadFont(),
           style: "normal",
         },
       ],
