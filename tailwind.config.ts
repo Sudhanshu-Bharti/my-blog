@@ -1,33 +1,22 @@
 import type { Config } from "tailwindcss"
-import typography from "@tailwindcss/typography"
 
 export default {
-  content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  content: ["./src/components/**/*.{ts,tsx}", "./src/app/**/*.{ts,tsx,mdx}"],
   theme: {
-    screens: {
-      xs: "480px",
-      sm: "640px",
-      md: "768px",
-      lg: "1024px",
-      xl: "1280px",
-      "2xl": "1536px",
-    },
     extend: {
       fontFamily: {
-        mono: ["var(--font-geist-mono)"],
-        sans: ["var(--font-dm-sans)", "system-ui", "sans-serif"],
-        serif: ["var(--font-dm-serif)", "Georgia", "serif"],
+        sans: ["var(--font-geist)", "system-ui", "sans-serif"],
+        mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
       },
       colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
-        accent: "rgb(var(--accent-rgb) / <alpha-value>)",
+        bg: "var(--bg)",
+        fg: "var(--fg)",
+        mid: "var(--mid)",
+        faint: "var(--faint)",
+        line: "var(--line)",
+        accent: "var(--accent)",
       },
     },
   },
-  plugins: [typography()],
+  plugins: [],
 } satisfies Config

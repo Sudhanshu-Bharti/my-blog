@@ -1,0 +1,47 @@
+"use client"
+
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
+import { useEffect } from "react"
+import { useCommandPalette } from "./command-palette"
+
+const links = [
+  { href: "/", key: "h", label: "home" },
+  { href: "/blog", key: "b", label: "blog" },
+  { href: "/projects", key: "p", label: "projects" },
+  { href: "/uses", key: "u", label: "uses" },
+]
+
+export function Nav() {
+  const router = useRouter()
+  const pathname = usePathname()
+  const { setIsOpen } = useCommandPalette()
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (e.metaKey || e.ctrlKey || e.altKey || t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return
+      const link = links.find((l) => l.key === e.key.toLowerCase())
+      if (link) router.push(link.href)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [router])
+
+  const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href))
+
+  return (
+    <nav className="nav mono">
+      <div className="nav-links">
+        {links.map((l) => (
+          <Link key={l.href} href={l.href} className="ul" aria-current={active(l.href) ? "page" : undefined}>
+            {l.label}
+          </Link>
+        ))}
+      </div>
+      <kbd role="button" tabIndex={0} aria-label="Open command palette" onClick={() => setIsOpen(true)} onKeyDown={(e) => e.key === "Enter" && setIsOpen(true)}>
+        ⌘K
+      </kbd>
+    </nav>
+  )
+}

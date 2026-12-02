@@ -1,4 +1,5 @@
 import { Header } from "@/components/header"
+import { Page } from "@/components/ui/page"
 import { AboutMe } from "@/components/about-me"
 import { WorkExperienceSection } from "@/components/work-experience-section"
 import { BlogSection } from "@/components/blog-section"
@@ -11,7 +12,7 @@ const featuredProjects = portfolioProjects.filter((project) => project.featured)
 
 export default function HomePage() {
   return (
-    <>
+    <Page home>
       <SectionScrollHandler />
       <Header />
       <SelectedWorkSection projects={featuredProjects} />
@@ -19,6 +20,6 @@ export default function HomePage() {
       <AboutMe />
       <BlogSection />
       <LinksSection />
-    </>
+    </Page>
   )
 }

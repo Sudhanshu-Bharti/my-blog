@@ -1,34 +1,15 @@
 import type { Metadata } from "next"
-import { Geist_Mono } from "next/font/google"
-import { DM_Sans } from "next/font/google"
-import { DM_Serif_Display } from "next/font/google"
+import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
-import { Navbar } from "../components/navbar"
-import {
-  CommandPalette,
-  CommandPaletteProvider,
-} from "@/components/command-palette"
-import { ThemeProvider } from "@/components/theme-provider"
+import { Nav } from "@/components/nav"
+import { SkyCaption } from "@/components/sky-caption"
+import { Footer } from "@/components/footer"
+import { Sky, SkyProvider } from "@/components/sky"
+import { CommandPalette, CommandPaletteProvider } from "@/components/command-palette"
+import { PHASE_SCRIPT } from "@/lib/sky-phase"
 
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-geist-mono",
-})
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-dm-sans",
-  weight: ["300", "400", "500", "600"],
-})
-
-const dmSerif = DM_Serif_Display({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-dm-serif",
-  weight: "400",
-})
+const geist = Geist({ subsets: ["latin"], display: "swap", variable: "--font-geist", weight: ["400", "500"] })
+const geistMono = Geist_Mono({ subsets: ["latin"], display: "swap", variable: "--font-geist-mono", weight: ["400"] })
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sudhanshu.live"),
@@ -60,27 +41,24 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geistMono.variable} ${dmSans.variable} ${dmSerif.variable}`}>
-      <body className="min-h-screen font-sans custom-scrollbar overflow-x-hidden bg-[var(--bg)]">
-        <ThemeProvider>
+    <html lang="en" data-sky="light" suppressHydrationWarning className={`${geist.variable} ${geistMono.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PHASE_SCRIPT }} />
+      </head>
+      <body>
+        <SkyProvider>
           <CommandPaletteProvider>
-            <div className="max-w-5xl mx-auto px-6 sm:px-8 lg:px-12 py-10 sm:py-14 w-full">
-              <Navbar />
+            <Sky />
+            <div className="wrap">
+              <Nav />
               {children}
-              <footer className="mt-20 pt-6 border-t border-[var(--border)] flex items-center justify-between text-xs font-mono text-[var(--fg-dim)]">
-                <span>© {new Date().getFullYear()} sudhanshu bharti</span>
-                <span>gandhinagar, india</span>
-              </footer>
+              <Footer />
             </div>
             <CommandPalette />
           </CommandPaletteProvider>
-        </ThemeProvider>
+        </SkyProvider>
       </body>
     </html>
   )
