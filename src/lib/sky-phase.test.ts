@@ -15,3 +15,9 @@ test("phaseForHour maps IST hours to day, dusk and night", () => {
 test("istHour converts to Asia/Kolkata", () => {
   assert.equal(istHour(new Date("2026-01-01T00:30:00Z")), 6)
 })
+
+test("istDigits gives IST HHMM for the odometer clock", async () => {
+  const { istDigits } = await import("./sky-phase.ts")
+  assert.equal(istDigits(new Date("2026-01-01T00:30:00Z")), "0600")
+  assert.equal(istDigits(new Date("2026-01-01T18:29:00Z")), "2359")
+})

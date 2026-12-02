@@ -132,8 +132,10 @@ a.row:active .t { transform: translateX(3px) scale(0.985); }
 .ul:hover::after, .ul:focus-visible::after { transform: scaleX(1); transform-origin: left; }
 
 /* ── Entrances ── */
-.rv { opacity: 0; transform: translateY(10px); filter: blur(4px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease), filter 0.8s var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
-.rv.in { opacity: 1; transform: none; filter: none; }
+/* keyframes (not transitions) so the entrance never fights the hover transitions on the same element */
+.rv { opacity: 0; }
+.rv.in { opacity: 1; animation: rv-in 0.8s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes rv-in { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } }
 .split > span { display: inline-block; opacity: 0; transform: translateY(0.5em); filter: blur(3px); animation: rise 0.9s var(--ease) forwards; animation-delay: calc(var(--i) * 28ms + 300ms); }
 @keyframes rise { to { opacity: 1; transform: none; filter: none; } }
 
