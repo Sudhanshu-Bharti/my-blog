@@ -47,6 +47,9 @@ export default function UsesPage() {
           </RowList>
         </Section>
       ))}
+      <Reveal as="p" className="mono" style={{ color: "var(--faint)" }}>
+        last updated {new Date().toLocaleString("en-us", { month: "short", year: "numeric" }).toLowerCase()}
+      </Reveal>
     </Page>
   )
 }

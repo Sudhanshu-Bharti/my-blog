@@ -1,6 +1,7 @@
 "use client"
 
 import { createElement, useEffect, useRef, type CSSProperties, type ElementType, type ReactNode } from "react"
+import { revealStyle } from "@/lib/reveal-style"
 
 let io: IntersectionObserver | undefined
 const observer = () =>
@@ -20,9 +21,10 @@ export function Reveal({
   as = "div",
   i = 0,
   className = "",
+  style,
   children,
   ...rest
-}: { as?: ElementType; i?: number; className?: string; children?: ReactNode } & Record<string, unknown>) {
+}: { as?: ElementType; i?: number; className?: string; style?: CSSProperties; children?: ReactNode } & Record<string, unknown>) {
   const ref = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -32,5 +34,6 @@ export function Reveal({
     return () => observer().unobserve(el)
   }, [])
 
-  return createElement(as, { ref, className: `rv ${className}`, style: { "--i": i } as CSSProperties, ...rest }, children)
+  // className must stay stable per element: the observer adds "in" imperatively and a changed className would wipe it
+  return createElement(as, { ...rest, ref, className: `rv ${className}`, style: revealStyle(i, style) }, children)
 }
