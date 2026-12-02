@@ -10,14 +10,14 @@ const jsxRuntime =
 
 function Table({ data }: { data: { headers: string[]; rows: string[][] } }) {
   let headers = data.headers.map((header, index) => (
-    <th key={index} className="p-2 text-left">
+    <th key={index}>
       {header}
     </th>
   ))
   let rows = data.rows.map((row, index) => (
     <tr key={index}>
       {row.map((cell, cellIndex) => (
-        <td key={cellIndex} className="p-2 text-left">
+        <td key={cellIndex}>
           {cell}
         </td>
       ))}
@@ -25,7 +25,7 @@ function Table({ data }: { data: { headers: string[]; rows: string[][] } }) {
   ))
 
   return (
-    <table className="w-full border-collapse">
+    <table>
       <thead>
         <tr>{headers}</tr>
       </thead>
@@ -54,7 +54,7 @@ function CustomLink({
 }
 
 function CustomImage(props: React.ImgHTMLAttributes<HTMLImageElement>) {
-  return <img alt={props.alt} className="rounded-lg" {...props} />
+  return <img alt={props.alt} {...props} />
 }
 
 async function Pre({
@@ -81,8 +81,8 @@ async function Pre({
       const html = await codeToHtml(String(codeElement?.props.children ?? ""), {
         lang: lang || "text",
         themes: {
-          dark: "vesper",
-          light: "vitesse-light",
+          dark: "github-dark",
+          light: "github-light",
         },
       })
 

@@ -2,6 +2,8 @@ import { notFound } from "next/navigation"
 import { MDX } from "./mdx"
 import { getPostBySlug } from "@/lib/blog"
 import Link from "next/link"
+import { Page } from "@/components/ui/page"
+import { Reveal } from "@/components/ui/reveal"
 import fs from "fs"
 import path from "path"
 
@@ -59,27 +61,24 @@ export default async function Post({ params }: PageProps) {
   }
 
   return (
-    <article className="animate-fade-in-up">
-      <Link
-        href="/blog"
-        className="text-xs font-mono text-[var(--fg-dim)] hover:text-[var(--fg)] transition-colors inline-block mb-8 sm:mb-10"
-      >
-        ← all posts
-      </Link>
-
-      <div className="mb-8 sm:mb-10">
-        <p className="text-xs font-mono text-[var(--fg-ghost)] uppercase tracking-[0.15em] mb-3">
-          blog · {formatDate(post.metadata.date)}
-        </p>
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-serif text-[var(--fg)] leading-tight">
+    <Page>
+      <article>
+        <Reveal className="mono" style={{ marginBottom: 28, color: "var(--mid)" }}>
+          <Link href="/blog" className="ul">
+            ← all posts
+          </Link>
+        </Reveal>
+        <Reveal as="p" i={1} className="mono" style={{ color: "var(--faint)", marginBottom: 6 }}>
+          {formatDate(post.metadata.date)}
+        </Reveal>
+        <Reveal as="h1" i={2} style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.015em", lineHeight: 1.3, marginBottom: 40 }}>
           {post.metadata.title}
-        </h1>
-      </div>
-
-      <div className="prose max-w-none">
-        <MDX source={post.content} />
-      </div>
-    </article>
+        </Reveal>
+        <Reveal i={3} className="prose">
+          <MDX source={post.content} />
+        </Reveal>
+      </article>
+    </Page>
   )
 }
 

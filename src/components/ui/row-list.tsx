@@ -31,9 +31,11 @@ type RowProps = {
   year?: ReactNode
   href?: string
   i?: number
+  selected?: boolean
 }
 
-export function Row({ title, desc, year, href, i = 0 }: RowProps) {
+export function Row({ title, desc, year, href, i = 0, selected }: RowProps) {
+  const sel = selected ? { "data-selected": "" } : {}
   const external = href ? /^(https?:|mailto:)/.test(href) : false
   const body = (
     <>
@@ -48,15 +50,15 @@ export function Row({ title, desc, year, href, i = 0 }: RowProps) {
     </>
   )
 
-  if (!href) return <Reveal i={i} className="row">{body}</Reveal>
+  if (!href) return <Reveal i={i} className="row" {...sel}>{body}</Reveal>
   if (external)
     return (
-      <Reveal as="a" i={i} className="row" href={href} target="_blank" rel="noopener noreferrer">
+      <Reveal as="a" i={i} className="row" {...sel} href={href} target="_blank" rel="noopener noreferrer">
         {body}
       </Reveal>
     )
   return (
-    <Reveal as={Link} i={i} className="row" href={href}>
+    <Reveal as={Link} i={i} className="row" {...sel} href={href}>
       {body}
     </Reveal>
   )

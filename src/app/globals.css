@@ -67,16 +67,20 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 
 /* ── Layout ── */
 .wrap { position: relative; z-index: 1; max-width: 600px; margin: 0 auto; padding: 28px 24px 80px; }
-.page-top { padding-top: calc(var(--sky-hero) * 0.55); }
-.page-top[data-page="home"] { padding-top: calc(var(--sky-hero) - 110px); }
+/* content starts where the sky begins to fade, so text never sits on the dense glyph field */
+.page-top { padding-top: calc(var(--sky-hero) - 80px); }
 
 .nav { display: flex; justify-content: space-between; align-items: center; color: var(--mid); }
-.nav-links { display: flex; gap: 16px; }
+.nav-links, .nav kbd, .caption {
+  display: flex; gap: 16px; padding: 6px 12px; margin: -6px -12px; border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 60%, transparent); transition: background-color 1.2s var(--ease);
+}
 .nav a[aria-current="page"] { color: var(--fg); }
-.nav kbd { font: inherit; color: var(--faint); cursor: pointer; transition: color 0.25s var(--ease); background: none; border: 0; padding: 0; }
+.nav kbd { font: inherit; color: var(--mid); cursor: pointer; border: 0; }
 .nav kbd:hover { color: var(--fg); }
 
-.caption { display: inline-flex; align-items: center; gap: 10px; color: var(--mid); margin-bottom: 44px; cursor: pointer; user-select: none; background: none; border: 0; padding: 0; text-align: left; }
+.caption { display: inline-flex; align-items: center; gap: 10px; color: var(--mid); margin-bottom: 38px; cursor: pointer; user-select: none; border: 0; text-align: left; }
 .caption .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2.6s var(--ease) infinite; transition: background 1.2s var(--ease); }
 @keyframes pulse {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -237,3 +241,16 @@ a.row:active .t { transform: translateX(3px) scale(0.985); }
 @keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
 .meta[data-indent] { padding-left: 68px; }
 @media (max-width: 560px) { .meta[data-indent] { padding-left: 0; } }
+
+/* ── Post search ── */
+.search { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; transition: border-color 0.3s var(--ease); }
+.search:focus-within { border-color: var(--fg); }
+.search input { flex: 1; background: none; border: 0; outline: none; padding: 8px 0; color: var(--fg); font: inherit; }
+.search input::placeholder { color: var(--faint); }
+.search kbd { font: inherit; color: var(--faint); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+.row[data-selected] .t { transform: translateX(3px); }
+.row[data-selected] .ar { opacity: 1; transform: none; }
+.list .row[data-selected] { opacity: 1; }
+
+/* text that sits on the sky gets a soft halo in the page colour so it stays legible over busy clouds */
+.search + div .list > .row:nth-child(2) { border-top-color: transparent; }

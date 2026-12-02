@@ -12,7 +12,7 @@ const observer = () =>
           io?.unobserve(e.target)
         }
       }),
-    { threshold: 0.15 },
+    { threshold: 0, rootMargin: "0px 0px -8% 0px" }, // threshold 0: tall elements (a whole post) must still reveal
   ))
 
 /** Fades, unblurs and lifts its element in once it scrolls into view; `i` staggers by 70ms. */
