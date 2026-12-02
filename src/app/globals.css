@@ -95,6 +95,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 /* ── Sections and rows ── */
 .section { display: grid; grid-template-columns: 104px 1fr; gap: 0 20px; margin-bottom: 64px; }
 .section > .label { color: var(--faint); padding-top: 10px; }
+.section > div { min-width: 0; }
 .list { position: relative; }
 .hl {
   position: absolute; left: -12px; right: -12px; top: 0; height: 0; background: var(--hover); border-radius: 8px; opacity: 0; pointer-events: none;
@@ -220,3 +221,19 @@ a.row:active .t { transform: translateX(3px) scale(0.985); }
   .rv, .split > span { opacity: 1; transform: none; filter: none; }
   .contrib > i { opacity: var(--o); }
 }
+
+/* ── Spotify ── */
+.spotify { display: flex; gap: 12px; align-items: center; }
+.spotify img { border-radius: 4px; box-shadow: 0 0 0 1px var(--line); transition: transform 0.5s var(--ease), opacity 0.5s var(--ease); }
+.spotify img[data-dim] { opacity: 0.6; }
+.spotify:hover img { transform: rotate(-3deg) scale(1.06); opacity: 1; }
+.spotify .t { font-weight: 500; display: inline; }
+.spotify > span > span { display: inline; }
+.spotify > span > span.mono { display: flex; }
+.eq { display: inline-flex; gap: 1.5px; align-items: flex-end; height: 9px; }
+.eq i { width: 2px; height: 100%; background: var(--accent); transform-origin: bottom; animation: eq 1s var(--ease) infinite alternate; }
+.eq i:nth-child(2) { animation-delay: -0.4s; }
+.eq i:nth-child(3) { animation-delay: -0.7s; }
+@keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+.meta[data-indent] { padding-left: 68px; }
+@media (max-width: 560px) { .meta[data-indent] { padding-left: 0; } }

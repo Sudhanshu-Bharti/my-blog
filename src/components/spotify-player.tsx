@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState, useRef } from "react"
-import { Music, Play, Pause } from "lucide-react"
 import { getNowPlaying } from "@/lib/spotify_getNowPlaying"
 
 type SpotifyData = {
@@ -93,184 +92,37 @@ export function SpotifyPlayer() {
     }
   }, [])
 
-  if (loading) {
-    return (
-      <div className="border p-3 flex items-center gap-3" style={{ borderColor: "var(--border)" }}>
-        <div
-          className="w-2 h-2 rounded-full shrink-0"
-          style={{
-            backgroundColor: "var(--accent)",
-            animation: "pulse 1.5s ease-in-out infinite",
-          }}
-        />
-        <span className="text-xs font-mono" style={{ color: "var(--fg-dim)" }}>loading...</span>
-      </div>
-    )
-  }
+  const track = data && playerState !== "OFFLINE" && playerState !== "ERROR" ? data : null
+  const shown = track ?? lastPlayedTrack
+  const progress = track?.timePlayed !== undefined && track?.timeTotal ? track.timePlayed / track.timeTotal : null
 
-  if (!data || playerState === "OFFLINE") {
-    if (lastPlayedTrack) {
-      return (
-        <a
-          href={lastPlayedTrack.songUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="border p-3 flex items-center gap-3 hover-lift block"
-          style={{
-            borderColor: "var(--border)",
-            transition: "border-color 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
-          }}
-        >
-          <div className="relative flex-shrink-0">
-            {lastPlayedTrack.albumImageUrl ? (
-              <img src={lastPlayedTrack.albumImageUrl} alt="" className="w-10 h-10 object-cover" style={{ opacity: 0.6 }} />
-            ) : (
-              <div className="w-10 h-10 flex items-center justify-center" style={{ backgroundColor: "var(--border)" }}>
-                <Music className="w-4 h-4" style={{ color: "var(--fg-ghost)" }} />
-              </div>
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-mono mb-0.5" style={{ color: "var(--fg-dim)" }}>last played</p>
-            <p className="text-[13px] truncate font-medium" style={{ color: "var(--fg-muted)" }}>{lastPlayedTrack.title}</p>
-            <p className="text-xs truncate" style={{ color: "var(--fg-dim)" }}>{lastPlayedTrack.artist}</p>
-          </div>
-        </a>
-      )
-    }
-    return (
-      <div className="border p-3 flex items-center gap-3" style={{ borderColor: "var(--border)" }}>
-        <div className="w-10 h-10 flex items-center justify-center shrink-0" style={{ backgroundColor: "var(--border)" }}>
-          <Music className="w-4 h-4" style={{ color: "var(--fg-ghost)" }} />
-        </div>
-        <div>
-          <p className="text-[13px]" style={{ color: "var(--fg-muted)" }}>{playerState === "OFFLINE" ? "not playing" : "offline"}</p>
-          <p className="text-xs font-mono" style={{ color: "var(--fg-ghost)" }}>{playerState === "OFFLINE" ? "check back later" : "—"}</p>
-        </div>
-      </div>
-    )
-  }
+  if (loading) return <p className="mono" style={{ color: "var(--faint)" }}>listening…</p>
 
-  if (playerState === "ERROR") {
+  if (!shown) {
     return (
-      <div className="border p-3 flex items-center gap-3" style={{ borderColor: "var(--border)" }}>
-        <div className="w-10 h-10 flex items-center justify-center shrink-0" style={{ backgroundColor: "var(--border)" }}>
-          <Music className="w-4 h-4" style={{ color: "var(--fg-ghost)" }} />
-        </div>
-        <div>
-          <p className="text-[13px]" style={{ color: "var(--fg-dim)" }}>spotify unavailable</p>
-          <p className="text-xs font-mono" style={{ color: "var(--fg-ghost)" }}>{playerState === "ERROR" ? "refresh to retry" : "—"}</p>
-        </div>
-      </div>
+      <p className="mono" style={{ color: "var(--faint)" }}>
+        {playerState === "ERROR" ? "spotify unavailable" : "not playing right now"}
+      </p>
     )
   }
 
   return (
-    <a
-      href={data.songUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="border p-0 block hover-lift"
-      style={{
-        borderColor: "var(--border)",
-        transition: "border-color 0.2s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease",
-      }}
-    >
-      <div className="p-3 flex items-center gap-3">
-        <div className="relative flex-shrink-0">
-          {data.albumImageUrl ? (
-            <img
-              src={data.albumImageUrl}
-              alt=""
-              className="w-10 h-10 object-cover"
-              style={{ opacity: 0.85, transition: "opacity 0.2s ease" }}
-              onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
-              onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.85")}
-            />
-          ) : (
-            <div className="w-10 h-10 flex items-center justify-center" style={{ backgroundColor: "var(--border)" }}>
-              <Music className="w-4 h-4" style={{ color: "var(--fg-ghost)" }} />
-            </div>
-          )}
-          {data.isPlaying && (
-            <div
-              className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full"
-              style={{
-                backgroundColor: "var(--accent)",
-                boxShadow: "0 0 6px var(--accent-glow)",
-                animation: "pulse 2s ease-in-out infinite",
-              }}
-            />
-          )}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium truncate" style={{ color: "var(--fg)" }}>{data.title}</p>
-          <p className="text-xs truncate" style={{ color: "var(--fg-dim)" }}>{data.artist}</p>
-        </div>
-
-        <div className="flex-shrink-0">
-          {data.isPlaying ? (
-            <div
-              className="w-6 h-6 rounded-full flex items-center justify-center"
-              style={{
-                border: "1px solid var(--accent)",
-                backgroundColor: "var(--accent-glow)",
-                transition: "all 0.2s ease",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = "var(--accent)"
-                e.currentTarget.style.borderColor = "var(--accent)"
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = "var(--accent-glow)"
-                e.currentTarget.style.borderColor = "var(--accent)"
-              }}
-            >
-              <Play className="w-3 h-3" style={{ color: "var(--accent)" }} />
-            </div>
-          ) : (
-            <div
-              className="w-6 h-6 rounded-full flex items-center justify-center"
-              style={{
-                border: "1px solid var(--border)",
-                transition: "all 0.2s ease",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = "var(--accent)"
-                e.currentTarget.style.backgroundColor = "var(--accent-glow)"
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = "var(--border)"
-                e.currentTarget.style.backgroundColor = "transparent"
-              }}
-            >
-              <Pause className="w-3 h-3" style={{ color: "var(--fg-dim)" }} />
-            </div>
-          )}
-        </div>
-      </div>
-
-      {data.timePlayed !== undefined && data.timeTotal !== undefined && (
-        <div className="px-3 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono" style={{ color: "var(--fg-ghost)" }}>{formatTime(data.timePlayed)}</span>
-            <div
-              className="flex-1 h-0.5 rounded-full"
-              style={{ backgroundColor: "var(--border)" }}
-            >
-              <div
-                className="h-full rounded-full transition-all duration-1000"
-                style={{
-                  width: `${(data.timePlayed / data.timeTotal) * 100}%`,
-                  backgroundColor: "var(--accent)",
-                }}
-              />
-            </div>
-            <span className="text-[10px] font-mono" style={{ color: "var(--fg-ghost)" }}>{formatTime(data.timeTotal)}</span>
-          </div>
-        </div>
+    <a className="spotify" href={shown.songUrl} target="_blank" rel="noopener noreferrer">
+      {shown.albumImageUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- static export
+        <img src={shown.albumImageUrl} alt="" width={36} height={36} data-dim={!track?.isPlaying || undefined} />
       )}
+      <span style={{ minWidth: 0 }}>
+        <span className="mono" style={{ color: "var(--faint)", display: "flex", alignItems: "center", gap: 6 }}>
+          {track?.isPlaying && <span className="eq" aria-hidden="true"><i /><i /><i /></span>}
+          {track?.isPlaying ? "now playing" : track ? "paused" : "last played"}
+          {progress !== null && track?.timePlayed !== undefined && track.timeTotal !== undefined && (
+            <span> · {formatTime(track.timePlayed)} / {formatTime(track.timeTotal)}</span>
+          )}
+        </span>
+        <span className="t">{shown.title}</span>
+        <span style={{ color: "var(--mid)" }}> — {shown.artist}</span>
+      </span>
     </a>
   )
 }
