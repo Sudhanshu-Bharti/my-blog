@@ -33,7 +33,7 @@ export function SkyCaption() {
     <button type="button" className="caption mono rv in" onClick={cycle} title="Change the sky">
       <span className="dot" />
       <span>
-        the sky over gandhinagar,{" "}
+        the sky over new delhi,{" "}
         <span className="swap" aria-live="polite">
           {labels.map((l) => (
             <span key={l.id} data-state={l.state}>
@@ -42,7 +42,7 @@ export function SkyCaption() {
           ))}
         </span>
       </span>
-      <span className="hint">· click to change</span>
+      <span className="hint">· click or press t</span>
     </button>
   )
 }

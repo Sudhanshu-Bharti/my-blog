@@ -1,6 +1,6 @@
 import { Page } from "@/components/ui/page"
 import { Reveal } from "@/components/ui/reveal"
-import { byDateDesc } from "@/lib/post-dates"
+import { byDateDesc, readingTime } from "@/lib/post-dates"
 import { PostsList } from "@/components/posts-list"
 import { getPosts } from "@/lib/blog"
 import { Metadata } from "next"
@@ -15,7 +15,10 @@ export function generateStaticParams() {
     slug: file.replace(/\.mdx$/, ""),
   }))
 }
-const posts = getPosts().sort(byDateDesc)
+// only what the list needs goes to the client, not every post body
+const posts = getPosts()
+  .sort(byDateDesc)
+  .map((p) => ({ slug: p.slug, read: readingTime(p.content), metadata: p.metadata }))
 
 export default async function BlogPage() {
   return (

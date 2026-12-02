@@ -2,26 +2,31 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import type { MDXFileData } from "@/lib/blog"
-import { shortDate } from "@/lib/post-dates"
+import { groupByYear, shortDate } from "@/lib/post-dates"
 import { Row, RowList } from "./ui/row-list"
 import { Reveal } from "./ui/reveal"
 
-export function PostsList({ posts }: { posts: MDXFileData[] }) {
+export type PostSummary = { slug: string; read: string; metadata: { title: string; description: string; date: string } }
+
+export function PostsList({ posts }: { posts: PostSummary[] }) {
   const [query, setQuery] = useState("")
   const [selected, setSelected] = useState(0)
   const input = useRef<HTMLInputElement>(null)
   const router = useRouter()
 
   const q = query.trim().toLowerCase()
-  const shown = posts.filter((p) => (p.metadata?.title ?? "").toLowerCase().includes(q))
+  const groups = groupByYear(
+    posts.filter((p) => `${p.metadata.title} ${p.metadata.description}`.toLowerCase().includes(q)),
+  )
+  const flat = groups.flatMap((g) => g.posts)
 
   useEffect(() => setSelected(0), [query])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = document.activeElement === input.current
-      if (e.key === "/" && !typing) {
+      const inOtherField = !typing && (e.target as HTMLElement).closest?.("input, textarea, [role=dialog]")
+      if (e.key === "/" && !typing && !inOtherField) {
         e.preventDefault()
         input.current?.focus()
         return
@@ -32,9 +37,9 @@ export function PostsList({ posts }: { posts: MDXFileData[] }) {
       if (down || up) {
         e.preventDefault()
         e.stopImmediatePropagation() // ctrl+k here means "up", not the command palette
-        setSelected((s) => Math.max(0, Math.min(shown.length - 1, s + (down ? 1 : -1))))
-      } else if (e.key === "Enter" && shown[selected]) {
-        router.push(`/blog/${shown[selected].slug}`)
+        setSelected((s) => Math.max(0, Math.min(flat.length - 1, s + (down ? 1 : -1))))
+      } else if (e.key === "Enter" && q && flat[selected]) {
+        router.push(`/blog/${flat[selected].slug}`)
       } else if (e.key === "Escape") {
         setQuery("")
         input.current?.blur()
@@ -42,36 +47,52 @@ export function PostsList({ posts }: { posts: MDXFileData[] }) {
     }
     window.addEventListener("keydown", onKey, true)
     return () => window.removeEventListener("keydown", onKey, true)
-  }, [shown, selected, router])
+  }, [flat, selected, router, q])
 
+  let n = 0
   return (
     <>
       <Reveal i={1} className="search mono">
-        <input
-          ref={input}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="search posts"
-          aria-label="Search posts"
-          spellCheck={false}
-        />
+        <input ref={input} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="search posts" aria-label="Search posts" spellCheck={false} />
+        <span style={{ color: "var(--faint)" }}>
+          {flat.length}/{posts.length}
+        </span>
         <kbd aria-hidden="true">/</kbd>
       </Reveal>
-      <div>
-        <RowList>
-          {shown.map((post, i) => (
-            <Row
-              key={post.slug}
-              i={i + 2}
-              selected={!!q && i === selected}
-              href={`/blog/${post.slug}`}
-              title={post.metadata?.title || "untitled"}
-              year={shortDate(post.metadata?.date)}
-            />
-          ))}
-        </RowList>
-        {shown.length === 0 && <p className="mono" style={{ color: "var(--faint)", paddingTop: 11 }}>nothing matches “{query}”</p>}
-      </div>
+      {groups.map((g) => (
+        <section key={g.year} className="year-group">
+          <Reveal as="h2" className="year mono" aria-label={g.year ? `Posts from ${g.year}` : "Undated posts"}>
+            {g.year || "—"}
+          </Reveal>
+          <RowList>
+            {g.posts.map((post) => {
+              const idx = n++
+              return (
+                <Row
+                  key={post.slug}
+                  i={idx + 2}
+                  selected={!!q && idx === selected}
+                  href={`/blog/${post.slug}`}
+                  title={post.metadata.title || "untitled"}
+                  desc={post.metadata.description}
+                  year={
+                    <>
+                      {shortDate(post.metadata.date).split(" ")[0]}
+                      <br />
+                      <span style={{ color: "var(--faint)" }}>{post.read}</span>
+                    </>
+                  }
+                />
+              )
+            })}
+          </RowList>
+        </section>
+      ))}
+      {flat.length === 0 && (
+        <p className="mono" style={{ color: "var(--faint)", paddingTop: 16 }}>
+          nothing matches “{query}”
+        </p>
+      )}
     </>
   )
 }

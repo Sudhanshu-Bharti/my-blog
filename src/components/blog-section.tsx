@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { getPosts } from "@/lib/blog"
-import { byDateDesc, shortDate } from "@/lib/post-dates"
+import { byDateDesc, readingTime, shortDate } from "@/lib/post-dates"
 import { Section } from "./ui/section"
 import { Row, RowList } from "./ui/row-list"
 import { Reveal } from "./ui/reveal"
@@ -17,7 +17,8 @@ export function BlogSection() {
             i={i + 1}
             href={`/blog/${post.slug}`}
             title={post.metadata?.title || "untitled"}
-            year={shortDate(post.metadata?.date)}
+            desc={post.metadata?.description}
+            year={`${shortDate(post.metadata?.date)} · ${readingTime(post.content)}`}
           />
         ))}
       </RowList>

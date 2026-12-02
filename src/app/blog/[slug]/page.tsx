@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation"
 import { MDX } from "./mdx"
-import { getPostBySlug } from "@/lib/blog"
+import { getPostBySlug, getPosts } from "@/lib/blog"
+import { adjacent, readingTime } from "@/lib/post-dates"
+import { ReadingProgress } from "@/components/ui/reading-progress"
 import Link from "next/link"
 import { Page } from "@/components/ui/page"
 import { Reveal } from "@/components/ui/reveal"
@@ -59,6 +61,7 @@ export default async function Post({ params }: PageProps) {
   if (!post) {
     notFound()
   }
+  const { newer, older } = adjacent(getPosts(), slug)
 
   return (
     <Page>
@@ -68,16 +71,36 @@ export default async function Post({ params }: PageProps) {
             ← all posts
           </Link>
         </Reveal>
-        <Reveal as="p" i={1} className="mono" style={{ color: "var(--faint)", marginBottom: 6 }}>
-          {formatDate(post.metadata.date)}
+        <Reveal as="p" i={1} className="mono" style={{ color: "var(--faint)", marginBottom: 10 }}>
+          {formatDate(post.metadata.date)} · {readingTime(post.content)} read
         </Reveal>
-        <Reveal as="h1" i={2} style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.015em", lineHeight: 1.3, marginBottom: 40 }}>
+        <Reveal as="h1" i={2} className="page-title" style={{ fontSize: "clamp(28px, 5vw, 38px)", marginBottom: 12 }}>
           {post.metadata.title}
         </Reveal>
-        <Reveal i={3} className="prose">
+        {post.metadata.description && (
+          <Reveal as="p" i={3} style={{ color: "var(--mid)", fontSize: 18, marginBottom: 48, maxWidth: "52ch" }}>
+            {post.metadata.description}
+          </Reveal>
+        )}
+        <Reveal i={4} className="prose">
           <MDX source={post.content} />
         </Reveal>
       </article>
+      <ReadingProgress />
+      <nav className="post-nav" aria-label="More posts">
+        {older && (
+          <Link href={`/blog/${older.slug}`} className="older">
+            <span className="mono">← older</span>
+            <span>{older.metadata.title}</span>
+          </Link>
+        )}
+        {newer && (
+          <Link href={`/blog/${newer.slug}`} className="newer">
+            <span className="mono">newer →</span>
+            <span>{newer.metadata.title}</span>
+          </Link>
+        )}
+      </nav>
     </Page>
   )
 }

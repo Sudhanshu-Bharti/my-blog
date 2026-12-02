@@ -6,21 +6,21 @@ import { CopyEmail } from "./ui/copy-email"
 export function Header() {
   return (
     <header style={{ marginBottom: 72 }}>
-      <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+      <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
         <Reveal as="a" i={1} className="avatar" href="https://github.com/sudhanshu-bharti" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile">
           {/* eslint-disable-next-line @next/next/no-img-element -- static export, remote avatar */}
-          <img src="https://github.com/sudhanshu-bharti.png?size=160" alt="Sudhanshu Bharti" width={52} height={52} />
+          <img src="https://github.com/sudhanshu-bharti.png?size=200" alt="Sudhanshu Bharti" width={64} height={64} />
         </Reveal>
         <div style={{ minWidth: 0 }}>
-          <SplitName text="Sudhanshu Bharti" className="page-title" />
-          <Reveal as="p" i={3} style={{ color: "var(--mid)" }}>
+          <SplitName text="Sudhanshu Bharti" className="hero-name" />
+          <Reveal as="p" i={3} style={{ color: "var(--mid)", marginTop: 6 }}>
             20-year-old CS undergrad building what might help, knowing it may not.
           </Reveal>
         </div>
       </div>
       <Reveal i={4} className="meta mono" style={{ marginTop: 16 }} data-indent>
         <span>
-          gandhinagar, in · <Clock /> ist
+          new delhi, in · <Clock /> ist
         </span>
         <a
           className="ul"
