@@ -1,38 +1,40 @@
-import { ScrambleText } from "@/components/scramble-text"
-import { ProjectCard } from "@/components/project-card"
-import { portfolioProjects } from "@/lib/projects"
 import { Metadata } from "next"
+import { Page } from "@/components/ui/page"
+import { Reveal } from "@/components/ui/reveal"
+import { Row, RowList } from "@/components/ui/row-list"
+import { portfolioProjects } from "@/lib/projects"
 
 export default function ProjectsPage() {
   return (
-    <main className="animate-fade-in-up">
-      <div className="mb-16">
-        <div className="flex items-center gap-4 mb-6">
-          <span className="text-accent text-sm font-mono">001</span>
-          <div className="h-px flex-1 bg-[var(--border)]" />
-          <span className="text-xs font-mono text-[var(--fg-dim)] uppercase tracking-[0.15em]">
-            projects
-          </span>
-        </div>
-        <h1 className="text-[8vw] sm:text-[7rem] md:text-[8rem] leading-[0.88] font-serif text-[var(--fg)]">
-          <span className="inline-block">
-            <ScrambleText text="projects" />
-          </span>
-        </h1>
-      </div>
-
-      <div className="space-y-0 border-t border-[var(--border)]">
-        {portfolioProjects.map((project) => (
-          <div key={project.title} className="border-b border-[var(--border)]">
-            <ProjectCard {...project} />
-          </div>
-        ))}
-      </div>
-
-      <p className="mt-8 sm:mt-10 text-[var(--fg-dim)] text-xs font-mono">
+    <Page>
+      <Reveal as="h1" className="page-title">projects</Reveal>
+      <Reveal as="p" i={1} className="page-sub">
         {portfolioProjects.length} projects · last updated jun 2025
-      </p>
-    </main>
+      </Reveal>
+      <RowList>
+        {portfolioProjects.map((p, i) => (
+          <Row
+            key={p.title}
+            i={i + 2}
+            href={p.href}
+            title={p.title}
+            year={p.period}
+            desc={
+              <>
+                <div className="d">{p.description}</div>
+                <div className="d mono" style={{ color: "var(--faint)", margin: "2px 0 6px" }}>{p.role}</div>
+                <ul className="d">
+                  {p.achievements.map((a) => (
+                    <li key={a}>{a}</li>
+                  ))}
+                </ul>
+                <div className="mono" style={{ color: "var(--faint)", marginTop: 6 }}>{p.technologies.join(" · ")}</div>
+              </>
+            }
+          />
+        ))}
+      </RowList>
+    </Page>
   )
 }
 
