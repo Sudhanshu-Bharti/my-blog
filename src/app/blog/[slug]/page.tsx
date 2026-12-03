@@ -1,7 +1,11 @@
 import { notFound } from "next/navigation"
 import { MDX } from "./mdx"
-import { getPostBySlug } from "@/lib/blog"
+import { getPostBySlug, getPosts } from "@/lib/blog"
+import { adjacent, readingTime } from "@/lib/post-dates"
+import { ReadingProgress } from "@/components/ui/reading-progress"
 import Link from "next/link"
+import { Page } from "@/components/ui/page"
+import { Reveal } from "@/components/ui/reveal"
 import fs from "fs"
 import path from "path"
 
@@ -57,29 +61,47 @@ export default async function Post({ params }: PageProps) {
   if (!post) {
     notFound()
   }
+  const { newer, older } = adjacent(getPosts(), slug)
 
   return (
-    <article className="animate-fade-in-up">
-      <Link
-        href="/blog"
-        className="text-xs font-mono text-[var(--fg-dim)] hover:text-[var(--fg)] transition-colors inline-block mb-8 sm:mb-10"
-      >
-        ← all posts
-      </Link>
-
-      <div className="mb-8 sm:mb-10">
-        <p className="text-xs font-mono text-[var(--fg-ghost)] uppercase tracking-[0.15em] mb-3">
-          blog · {formatDate(post.metadata.date)}
-        </p>
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-serif text-[var(--fg)] leading-tight">
+    <Page>
+      <article>
+        <Reveal className="mono" style={{ marginBottom: 28, color: "var(--mid)" }}>
+          <Link href="/blog" className="ul">
+            ← all posts
+          </Link>
+        </Reveal>
+        <Reveal as="p" i={1} className="mono" style={{ color: "var(--faint)", marginBottom: 10 }}>
+          {formatDate(post.metadata.date)} · {readingTime(post.content)} read
+        </Reveal>
+        <Reveal as="h1" i={2} className="page-title" style={{ fontSize: "clamp(28px, 5vw, 38px)", marginBottom: 12 }}>
           {post.metadata.title}
-        </h1>
-      </div>
-
-      <div className="prose max-w-none">
-        <MDX source={post.content} />
-      </div>
-    </article>
+        </Reveal>
+        {post.metadata.description && (
+          <Reveal as="p" i={3} style={{ color: "var(--mid)", fontSize: 18, marginBottom: 48, maxWidth: "52ch" }}>
+            {post.metadata.description}
+          </Reveal>
+        )}
+        <Reveal i={4} className="prose">
+          <MDX source={post.content} />
+        </Reveal>
+      </article>
+      <ReadingProgress />
+      <nav className="post-nav" aria-label="More posts">
+        {older && (
+          <Link href={`/blog/${older.slug}`} className="older">
+            <span className="mono">← older</span>
+            <span>{older.metadata.title}</span>
+          </Link>
+        )}
+        {newer && (
+          <Link href={`/blog/${newer.slug}`} className="newer">
+            <span className="mono">newer →</span>
+            <span>{newer.metadata.title}</span>
+          </Link>
+        )}
+      </nav>
+    </Page>
   )
 }
 

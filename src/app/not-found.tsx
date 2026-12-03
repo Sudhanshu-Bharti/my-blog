@@ -1,20 +1,17 @@
 import Link from "next/link"
+import { Page } from "@/components/ui/page"
+import { Reveal } from "@/components/ui/reveal"
 
 export default function NotFound() {
   return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center text-center">
-      <h1 className="text-[10rem] sm:text-[12rem] leading-none font-bold text-[var(--border)] mb-2">
-        404
-      </h1>
-      <p className="text-[var(--fg-dim)] text-sm font-mono mb-8">
-        page not found
-      </p>
-      <Link
-        href="/"
-        className="text-sm text-[var(--fg-muted)] hover:text-accent transition-colors font-mono border-b border-[var(--border)] hover:border-accent/40 pb-0.5"
-      >
-        return home
-      </Link>
-    </div>
+    <Page>
+      <Reveal as="h1" className="page-title">404</Reveal>
+      <Reveal as="p" i={1} className="page-sub">page not found</Reveal>
+      <Reveal i={2} className="mono" style={{ color: "var(--mid)" }}>
+        <Link href="/" className="ul">
+          ← return home
+        </Link>
+      </Reveal>
+    </Page>
   )
 }
