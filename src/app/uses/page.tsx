@@ -8,24 +8,47 @@ const uses = [
   {
     category: "Workstation",
     items: [
-      ["Framework Laptop 13", "AMD Ryzen 7, 32GB RAM. Repairable, fast, and runs Linux perfectly."],
-      ["Keychron Q1 Pro", "Custom 75% mechanical keyboard with tactile switches for a solid typing feel."],
-      ["Logitech MX Master 3S", "Because vertical scrolling is great, but horizontal scrolling is a lifesaver."],
+      ["HP Victus 15", "Ryzen 5 5600H, GTX 1650, 8GB RAM and a 1TB Crucial P3 NVMe. One laptop does everything."],
     ],
   },
   {
     category: "System",
     items: [
-      ["Arch Linux", "Rolling release. I like to control what goes into my system from the ground up."],
-      ["tilewm", "My own custom tiling window manager written in C++. It handles what I need, nothing more."],
+      ["Windows 11 + WSL", "Windows day to day, with WSL for when a project wants Linux."],
+      ["PowerToys", "Always on Top, Awake, Color Picker and Crop and Lock, running all the time."],
+      ["Windows Terminal + PowerShell 7", "With a starship prompt and Hack Nerd Font."],
     ],
   },
   {
-    category: "Editor & CLI",
+    category: "Editors",
     items: [
-      ["Neovim", "My primary editor for everything from C++ to React. Configured with Lua and LSP."],
-      ["Kitty", "GPU-accelerated terminal emulator. Fast, low latency, and highly configurable."],
-      ["Tmux", "For terminal multiplexing and keeping my workspaces organized across projects."],
+      ["Neovim", "In the terminal."],
+      ["Zed", "Fast native editor."],
+      ["VS Code & Cursor", "For extensions and AI-assisted work."],
+      ["WebStorm", "For larger TypeScript projects."],
+    ],
+  },
+  {
+    category: "CLI & dev",
+    items: [
+      ["Git & GitHub CLI", "Version control and PRs from the terminal."],
+      ["Node (nvm) · pnpm · Bun", "JavaScript runtimes and package managers."],
+      ["Python", "3.13, with 3.9 kept around for older projects."],
+      ["Docker Desktop", "Containers for databases and services."],
+      ["Postman & Bruno", "Poking at APIs."],
+      ["fzf · btop · scoop", "Fuzzy finding, a system monitor, and the package manager that installs the rest."],
+      ["Claude Code & OpenCode", "AI coding agents in the terminal."],
+    ],
+  },
+  {
+    category: "Apps",
+    items: [
+      ["Zen Browser", "Main browser, with Chrome for testing."],
+      ["Obsidian", "Notes."],
+      ["Spotify", "Whatever is playing on the home page."],
+      ["Discord", "Where collabs and chats happen."],
+      ["OBS & mpv", "Recording, and playing anything."],
+      ["ani-cli", "Anime from the terminal."],
     ],
   },
 ]
