@@ -1,17 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { cellGlyph, edgeGlyph, rippleAt, seaGlyph, trainX } from "./sea.ts"
-
-test("rippleAt peaks on the travelling ring and fades with age", () => {
-  const r = { x: 0, y: 0, born: 0, amp: 1 }
-  const onRing = rippleAt(r, 20, 0, 20 / 90) // ring speed 90 px/s
-  const offRing = rippleAt(r, 80, 0, 20 / 90)
-  const later = rippleAt(r, 180, 0, 2)
-  assert.ok(onRing > 0.5, `${onRing}`)
-  assert.ok(Math.abs(offRing) < 0.05, `${offRing}`)
-  assert.ok(Math.abs(later) < onRing / 3, `${later}`)
-  assert.equal(rippleAt(r, 10, 0, 5), 0)
-})
+import { cellGlyph, edgeGlyph, seaGlyph, trainX } from "./sea.ts"
 
 test("seaGlyph maps density onto the ramp, blanks the calmest water", () => {
   assert.equal(seaGlyph(0, " .:-=+*#%@"), " ")

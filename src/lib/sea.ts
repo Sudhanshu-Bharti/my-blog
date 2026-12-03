@@ -1,23 +1,5 @@
 // Pure maths for the ASCII sea railway in the footer (see src/components/sea.tsx).
 
-export type Ripple = { x: number; y: number; born: number; amp: number }
-
-const RIPPLE_SPEED = 90 // px per second
-const RIPPLE_LIFE = 2.6 // seconds
-const RIPPLE_WIDTH = 14 // px, half-width of the travelling ring
-export const RIPPLE_LIFETIME = RIPPLE_LIFE
-
-/** Signed contribution of one ripple at a point (px) and time (s); 0 once it has died out. */
-export const rippleAt = (r: Ripple, px: number, py: number, now: number): number => {
-  const age = now - r.born
-  if (age < 0 || age > RIPPLE_LIFE) return 0
-  const dist = Math.hypot(px - r.x, (py - r.y) * 1.6) // squashed: ripples on water look elliptical
-  const off = dist - age * RIPPLE_SPEED
-  if (Math.abs(off) > RIPPLE_WIDTH * 2) return 0
-  const ring = Math.exp(-(off * off) / (2 * RIPPLE_WIDTH * RIPPLE_WIDTH))
-  return r.amp * ring * Math.cos(off * 0.35) * (1 - age / RIPPLE_LIFE)
-}
-
 /** Glyph for a density; anything at or below 0 is blank. */
 export const seaGlyph = (d: number, ramp: string): string => {
   if (d <= 0) return ramp[0]

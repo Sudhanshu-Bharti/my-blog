@@ -3,8 +3,12 @@
 import { useEffect, useRef } from "react"
 import type { SkyPhase } from "@/lib/sky-phase"
 import { easeOut } from "@/lib/orb"
-import { cellGlyph, rippleAt, RIPPLE_LIFETIME, trainX, type Ripple } from "@/lib/sea"
+import { cellGlyph, trainX } from "@/lib/sea"
+import { braille, floatStep, Waves, type Floater } from "@/lib/physics"
 import { ENGINE_FONT, hex, ORB, useSkyPhase, type RGB } from "./sky"
+
+// braille needs a font that has it; fall back past the monospace faces that lack the block
+const GLYPH_FONT = `${ENGINE_FONT}, "Segoe UI Symbol", "Apple Braille", "DejaVu Sans Mono", sans-serif`
 
 /*
  * The footer is a small painted scene — a tram crossing a shallow sea on a sunken track, telegraph poles,
@@ -68,7 +72,9 @@ const hash = (n: number) => {
 
 // ── the painting (logical css px; the context is scaled down to one pixel per cell) ──────────────
 
-function paintScene(g: CanvasRenderingContext2D, W: number, H: number, t: number, pal: Pal) {
+export type Floating = { x: number; y: number; tilt: number } // scene px; tilt in radians
+
+function paintScene(g: CanvasRenderingContext2D, W: number, H: number, t: number, pal: Pal, floaters: Floating[]) {
   const horizon = H * 0.3
   const track = H * 0.64
 
@@ -103,6 +109,23 @@ function paintScene(g: CanvasRenderingContext2D, W: number, H: number, t: number
     }
   }
   clouds()
+
+  // a small flock crossing the sky by day and at dusk, wings beating out of step
+  if (pal.night < 0.6) {
+    g.strokeStyle = rgb(pal.pole, 1 - pal.night)
+    g.lineWidth = 1.3
+    for (let i = 0; i < 7; i++) {
+      const span = W + 300
+      const bx = ((t * 34 + hash(i + 50) * 120 + i * 26) % span) - 150
+      const by = horizon * (0.22 + hash(i + 60) * 0.35) + Math.sin(t * 0.9 + i) * 5
+      const flap = Math.sin(t * (7 + hash(i) * 3) + i * 1.7) * 3.2
+      g.beginPath()
+      g.moveTo(bx - 7, by + flap)
+      g.quadraticCurveTo(bx - 3, by - 2, bx, by)
+      g.quadraticCurveTo(bx + 3, by - 2, bx + 7, by + flap)
+      g.stroke()
+    }
+  }
 
   // distant islands with a few trees and a house
   const islands = () => {
@@ -241,6 +264,38 @@ function paintScene(g: CanvasRenderingContext2D, W: number, H: number, t: number
     }
   }
   line(false)
+  for (const f of floaters) {
+    g.save()
+    g.translate(f.x, f.y)
+    g.rotate(f.tilt)
+    if (pal.lamps > 0.4) {
+      // a paper lantern: warm body, darker cap and base, and a glow on the water
+      const glow = g.createRadialGradient(0, 0, 2, 0, 0, 28)
+      glow.addColorStop(0, rgb(pal.window, 0.55 * pal.lamps))
+      glow.addColorStop(1, rgb(pal.window, 0))
+      g.fillStyle = glow
+      g.fillRect(-28, -28, 56, 56)
+      g.fillStyle = rgb(pal.window)
+      g.beginPath()
+      g.roundRect(-6, -14, 12, 14, 3)
+      g.fill()
+      g.fillStyle = rgb(pal.roof)
+      g.fillRect(-7, -16, 14, 3)
+      g.fillRect(-8, 0, 16, 2.5)
+    } else {
+      // a paper boat
+      g.fillStyle = rgb(pal.train)
+      g.beginPath()
+      g.moveTo(-14, -2), g.lineTo(14, -2), g.lineTo(9, 4), g.lineTo(-9, 4), g.fill()
+      g.beginPath()
+      g.moveTo(-6, -2), g.lineTo(0, -15), g.lineTo(6, -2), g.fill()
+      g.strokeStyle = rgb(pal.roof)
+      g.lineWidth = 1
+      g.beginPath()
+      g.moveTo(0, -15), g.lineTo(0, -2), g.stroke()
+    }
+    g.restore()
+  }
   g.save()
   g.beginPath()
   g.rect(0, track + 4, W, H - track)
@@ -251,6 +306,13 @@ function paintScene(g: CanvasRenderingContext2D, W: number, H: number, t: number
   line(true)
   g.restore()
 }
+
+const SUB_X = 2 // samples per cell, across
+const SUB_Y = 4 // samples per cell, down — together one braille block
+const DETAIL_AT = 0.16 // contrast inside a cell above which its glyph shows that structure in braille
+const GRAVITY = 520 // px/s² for spray
+
+type Drop = { x: number; y: number; vx: number; vy: number; floor: number }
 
 export function Sea() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -274,10 +336,15 @@ export function Sea() {
     const g = scene.getContext("2d", { willReadFrequently: true })
     if (!canvas || !ctx || !g) return
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
-    let cols = 0, rows = 0, dpr = 1, W = 0, H = 0, CW = 5, CH = 8
-    let L = new Float32Array(0)
-    const ripples: Ripple[] = []
-    let raf = 0, last = 0, lastTrail = 0, fps = FPS, cost = 0
+    let cols = 0, rows = 0, dpr = 1, W = 0, H = 0, CW = 6, CH = 9.75, K = 1
+    let horizonRow = 0, trackRow = 0
+    let SL = new Float32Array(0) // luminance per sample
+    let CL = new Float32Array(0) // luminance per cell
+    let waves = new Waves(1, 1)
+    let floaters: (Floater & { lane: number })[] = []
+    const spray: Drop[] = []
+    let raf = 0, last = 0, fps = FPS, cost = 0, lastT = 0, ambient = 0
+    let pointer: { x: number; y: number; t: number } | null = null
     const t0 = performance.now()
 
     const resize = () => {
@@ -286,15 +353,68 @@ export function Sea() {
       W = rect.width
       H = rect.height
       ;({ w: CW, h: CH } = cellFor(W))
+      K = Math.min(1, Math.max(0.45, W / 1000)) // narrow screens get a zoomed-out view of the same scene
       dpr = Math.min(devicePixelRatio || 1, 2)
       canvas.width = Math.round(W * dpr)
       canvas.height = Math.round(H * dpr)
       cols = Math.ceil(W / CW)
       rows = Math.ceil(H / CH)
-      scene.width = cols
-      scene.height = rows
-      L = new Float32Array(cols * rows)
+      scene.width = cols * SUB_X
+      scene.height = rows * SUB_Y
+      SL = new Float32Array(scene.width * scene.height)
+      CL = new Float32Array(cols * rows)
+      horizonRow = Math.floor(rows * 0.3)
+      trackRow = Math.round(rows * 0.64)
+      waves = new Waves(cols, rows - horizonRow, 0.982)
+      const lanes = [0.8, 0.9]
+      floaters = Array.from({ length: Math.max(3, Math.round(cols / 55)) }, (_, i) => ({
+        x: ((i + 0.5) / Math.max(3, Math.round(cols / 55))) * cols,
+        v: 0,
+        lane: Math.round(rows * lanes[i % 2]),
+      }))
       draw(performance.now())
+    }
+
+    // cell ↔ scene coordinates (the scene is painted at logical size W/K × H/K)
+    const toScene = (cx: number, cy: number) => ({ x: (cx * CW) / K, y: (cy * CH) / K })
+
+    const disturb = (cx: number, cy: number, amp: number, radius = 1) => waves.drop(cx, cy - horizonRow, amp, radius)
+
+    const physics = (t: number, dt: number) => {
+      // the tram ploughs a bow wave and leaves a wake
+      const tx = trainX(t, W / K, TRAIN_LEN, TRAIN_SPEED)
+      const front = ((tx + TRAIN_LEN) * K) / CW
+      const back = (tx * K) / CW
+      if (front > 0 && back < cols) {
+        disturb(front, trackRow + 1, 0.35)
+        disturb(back, trackRow + 1, 0.18)
+      }
+      // the sea is never quite still
+      ambient += dt
+      if (ambient > 0.35) {
+        ambient = 0
+        disturb(Math.random() * cols, horizonRow + 2 + Math.random() * (rows - horizonRow - 4), 0.12)
+      }
+      // spray: ballistic droplets that ripple the water where they land
+      for (let i = spray.length - 1; i >= 0; i--) {
+        const d = spray[i]
+        d.vy += GRAVITY * dt
+        d.x += d.vx * dt
+        d.y += d.vy * dt
+        if (d.vy > 0 && d.y >= d.floor) {
+          disturb(d.x / CW, d.y / CH, 0.5)
+          spray.splice(i, 1)
+        }
+      }
+      waves.step()
+      waves.step()
+      // floaters ride the surface and slide down its slopes, with a slow current to the right
+      for (const f of floaters) {
+        floatStep(f, waves.slope(Math.round(f.x), f.lane - horizonRow), dt)
+        f.x += 0.35 * dt
+        if (f.x > cols + 4) f.x -= cols + 8
+        if (f.x < -4) f.x += cols + 8
+      }
     }
 
     const draw = (now: number) => {
@@ -308,48 +428,106 @@ export function Sea() {
       const P = pal.current
       if (!P) return
       const t = reduced ? 8 : (now - t0) / 1000
-      while (ripples.length && t - ripples[0].born > RIPPLE_LIFETIME) ripples.shift()
+      const dt = Math.min(0.1, lastT ? t - lastT : 1 / FPS)
+      lastT = t
+      if (!reduced) physics(t, dt)
 
-      // 1. paint the scene at one pixel per cell
-      // narrow screens see a zoomed-out view of the same scene instead of a tram wider than the phone
-      const k = Math.min(1, Math.max(0.45, W / 1000))
-      g.setTransform((cols / W) * k, 0, 0, (rows / H) * k, 0, 0)
-      g.clearRect(0, 0, W / k, H / k)
-      paintScene(g, W / k, H / k, t, P)
-      const px = g.getImageData(0, 0, cols, rows).data
-      for (let i = 0; i < cols * rows; i++) L[i] = (0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]) / 255
+      // 1. paint the scene at 2×4 samples per cell, with floaters bobbing on the simulated surface
+      const floating: Floating[] = floaters.map((fl) => {
+        const wy = fl.lane - horizonRow
+        const h = waves.at(Math.round(fl.x), wy)
+        const p = toScene(fl.x, fl.lane)
+        return { x: p.x, y: p.y + (h * CH * 1.6) / K, tilt: waves.slope(Math.round(fl.x), wy) * 1.4 }
+      })
+      g.setTransform(((cols * SUB_X) / W) * K, 0, 0, ((rows * SUB_Y) / H) * K, 0, 0)
+      g.clearRect(0, 0, W / K, H / K)
+      paintScene(g, W / K, H / K, t, P, floating)
+      const sw = scene.width
+      const px = g.getImageData(0, 0, sw, scene.height).data
+      for (let i = 0; i < SL.length; i++) SL[i] = (0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]) / 255
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++) {
+          let sum = 0
+          for (let y = 0; y < SUB_Y; y++) for (let x = 0; x < SUB_X; x++) sum += SL[(r * SUB_Y + y) * sw + c * SUB_X + x]
+          CL[r * cols + c] = sum / (SUB_X * SUB_Y)
+        }
 
-      // 2. convert to ASCII the way the header sky is drawn: every cell is a tile in the image's colour,
-      //    inset 1px for the grid gap, with a glyph on top in a deeper (or, on dark tiles, lighter) shade
+      // 2. draw like the header sky: a tile per cell in the image's colour, a glyph on top in a deeper shade
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, W, H)
-      ctx.font = `bold ${CH * 0.86}px ${ENGINE_FONT}`
+      ctx.font = `bold ${CH * 0.86}px ${GLYPH_FONT}`
       ctx.textBaseline = "middle"
       ctx.textAlign = "center"
-      const horizonRow = Math.floor(rows * 0.3)
+      const dots = new Uint8Array(8)
+      const glow: [number, number, RGB][] = []
       for (let r = 1; r < rows - 1; r++) {
         const y = r * CH
-        const under = r > horizonRow
+        const wy = r - horizonRow
         for (let c = 1; c < cols - 1; c++) {
           const x = c * CW
-          let rip = 0
-          for (const rp of ripples) rip += rippleAt(rp, x, y, t)
-          // water bends what it reflects: sample sideways by the swell and by the visitor's ripples
-          const shift = under ? Math.round(Math.sin(t * 1.7 + r * 0.85) * 0.9 + rip * 4) : 0
-          const sc = Math.min(cols - 2, Math.max(1, c + shift))
-          const i = r * cols + sc
-          const lum = L[i]
-          let tile: RGB = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]
-          if (rip > 0.15) tile = mix(tile, P.foam, Math.min(0.6, rip * 0.5)) // ripple crests catch the light
+          // the water bends what it reflects: sample along the surface slope (refraction) plus a gentle swell
+          let sc = c, sr = r, shine = 0
+          if (wy > 0) {
+            const hx = waves.slope(c, wy)
+            const hy = (waves.at(c, wy + 1) - waves.at(c, wy - 1)) / 2
+            sc = Math.min(cols - 2, Math.max(1, c + Math.round(hx * 14 + Math.sin(t * 1.7 + r * 0.85) * 0.7)))
+            sr = Math.min(rows - 2, Math.max(horizonRow + 1, r + Math.round(hy * 6)))
+            shine = Math.max(0, -(hx * 1.6 + hy * 0.6)) // slopes facing the light catch it
+          }
+          // tile: the average colour of the cell's 8 samples
+          let R = 0, G = 0, B = 0, lo = 1, hi = 0
+          for (let yy = 0; yy < SUB_Y; yy++)
+            for (let xx = 0; xx < SUB_X; xx++) {
+              const si = (sr * SUB_Y + yy) * sw + sc * SUB_X + xx
+              R += px[si * 4]
+              G += px[si * 4 + 1]
+              B += px[si * 4 + 2]
+              const l = SL[si]
+              if (l < lo) lo = l
+              if (l > hi) hi = l
+            }
+          let tile: RGB = [R / 8, G / 8, B / 8]
+          if (shine > 0.04) tile = mix(tile, P.foam, Math.min(0.4, shine))
+          const lum = CL[sr * cols + sc]
           ctx.fillStyle = rgb(tile)
           ctx.fillRect(x + 1, y + 1, CW - 1, CH - 1)
-          const density = Math.min(1, Math.max(0, (1 - lum) * 1.1))
-          const glyph = cellGlyph(density, (L[i + 1] - L[i - 1]) * 1.4, (L[i + cols] - L[i - cols]) * 1.4)
-          if (glyph === " ") continue
-          ctx.fillStyle = rgb(lum > 0.42 ? mix(tile, [12, 18, 34], 0.34) : mix(tile, [255, 255, 255], 0.26))
-          ctx.fillText(glyph, x + CW / 2 + 0.5, y + CH / 2 + 0.5)
+
+          let glyph: string
+          if (hi - lo > DETAIL_AT) {
+            // fine structure inside the cell (a wire, a window frame, a wing): show it as braille dots
+            const mean = lum
+            const darkInk = mean > 0.42
+            for (let yy = 0; yy < SUB_Y; yy++)
+              for (let xx = 0; xx < SUB_X; xx++) {
+                const l = SL[(sr * SUB_Y + yy) * sw + sc * SUB_X + xx]
+                dots[yy * 2 + xx] = darkInk ? (l < mean - 0.04 ? 1 : 0) : l > mean + 0.04 ? 1 : 0
+              }
+            glyph = braille(dots)
+          } else {
+            const i = sr * cols + sc
+            glyph = cellGlyph(Math.min(1, (1 - lum) * 1.1), (CL[i + 1] - CL[i - 1]) * 1.4, (CL[i + cols] - CL[i - cols]) * 1.4)
+          }
+          if (glyph !== " " && glyph !== "⠀") {
+            ctx.fillStyle = rgb(lum > 0.42 ? mix(tile, [12, 18, 34], 0.36) : mix(tile, [255, 255, 255], 0.28))
+            ctx.fillText(glyph, x + CW / 2 + 0.5, y + CH / 2 + 0.5)
+          }
+          if (P.night > 0.5 && lum > 0.62) glow.push([x, y, tile])
         }
       }
+
+      // 3. bloom on what shines after dark (windows, lanterns, stars, the moon path)
+      if (glow.length) {
+        ctx.globalCompositeOperation = "lighter"
+        for (const [x, y, c] of glow) {
+          ctx.fillStyle = rgb(c, 0.09 * P.night)
+          ctx.fillRect(x - CW, y - CH, CW * 3, CH * 3)
+        }
+        ctx.globalCompositeOperation = "source-over"
+      }
+
+      // 4. spray droplets on top
+      ctx.fillStyle = rgb(P.foam)
+      for (const d of spray) ctx.fillText(d.vy < 0 ? "'" : ".", d.x, d.y)
     }
 
     const loop = (now: number) => {
@@ -370,19 +548,28 @@ export function Sea() {
     }
     const at = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect()
-      return { x: e.clientX - rect.left, y: e.clientY - rect.top, t: (performance.now() - t0) / 1000 }
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top, t: performance.now() }
     }
     const onMove = (e: PointerEvent) => {
       const p = at(e)
-      if (p.t - lastTrail < 0.09) return // a wake, not a flood
-      lastTrail = p.t
-      ripples.push({ x: p.x, y: p.y, born: p.t, amp: 0.45 })
-      if (ripples.length > 14) ripples.shift()
+      // drag a finger through the water: the faster you move, the bigger the wake
+      if (pointer) {
+        const speed = Math.hypot(p.x - pointer.x, p.y - pointer.y) / Math.max(1, p.t - pointer.t)
+        if (p.y / CH > horizonRow + 1) disturb(p.x / CW, p.y / CH, Math.min(1.4, speed * 0.9))
+      }
+      pointer = p
     }
     const onDown = (e: PointerEvent) => {
       const p = at(e)
-      ripples.push({ x: p.x, y: p.y, born: p.t, amp: 1.1 }, { x: p.x, y: p.y, born: p.t + 0.25, amp: 0.6 })
+      if (p.y / CH <= horizonRow + 1) return
+      disturb(p.x / CW, p.y / CH, 3, 2)
+      for (let i = 0; i < 18; i++) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6
+        const v = 120 + Math.random() * 170
+        spray.push({ x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, floor: p.y + (Math.random() - 0.3) * 20 })
+      }
     }
+    const onLeave = () => (pointer = null)
 
     const io = new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop()))
     const ro = new ResizeObserver(resize)
@@ -390,6 +577,7 @@ export function Sea() {
     ro.observe(canvas)
     canvas.addEventListener("pointermove", onMove)
     canvas.addEventListener("pointerdown", onDown)
+    canvas.addEventListener("pointerleave", onLeave)
     // repaint for a phase change even when the loop is paused (reduced motion / off-screen)
     const repaint = setInterval(() => {
       if (raf || !(dirty.current || fade.current)) return
@@ -403,6 +591,7 @@ export function Sea() {
       clearInterval(repaint)
       canvas.removeEventListener("pointermove", onMove)
       canvas.removeEventListener("pointerdown", onDown)
+      canvas.removeEventListener("pointerleave", onLeave)
     }
   }, [])
 
