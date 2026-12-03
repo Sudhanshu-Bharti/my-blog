@@ -128,6 +128,7 @@ function ShootingStars() {
   const makeWish = (e: React.MouseEvent, id: number) => {
     const n = Number(localStorage.getItem("wishes") ?? 0) + 1
     localStorage.setItem("wishes", String(n))
+    dispatchEvent(new CustomEvent("wish", { detail: n })) // the footer keeps a live count
     setStars((s) => s.filter((x) => x.id !== id))
     setWish({ x: e.clientX, y: e.clientY, n })
   }

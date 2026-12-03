@@ -72,7 +72,7 @@ export function CommandPalette() {
   const sections = [
     { id: "about", name: "About Me", selector: "section.about-me" },
     { id: "blog-section", name: "Blog Posts", selector: "section.blog-section" },
-    { id: "links", name: "Social Links", selector: "section.links-section" },
+    { id: "links", name: "Social Links", selector: "footer .signoff" },
   ]
 
   const actions = [
