@@ -37,3 +37,20 @@ test("seaGlyph maps density onto the ramp, blanks the calmest water", () => {
   assert.equal(seaGlyph(1.7, " .:-=+*#%@"), "@")
   assert.equal(seaGlyph(-0.3, " .:-=+*#%@"), " ")
 })
+
+test("TRAIN rows are all the same width and include lit windows", async () => {
+  const { TRAIN } = await import("./sea.ts")
+  assert.ok(TRAIN.length >= 3)
+  assert.ok(TRAIN.every((r) => r.length === TRAIN[0].length))
+  assert.ok(TRAIN.join("").includes("[]"))
+})
+
+test("trainX enters from the left, crosses, and loops", async () => {
+  const { trainX, TRAIN } = await import("./sea.ts")
+  const w = TRAIN[0].length, cols = 100, speed = 4
+  const xs = Array.from({ length: 400 }, (_, i) => trainX(i * 0.25, cols, speed))
+  assert.ok(Math.min(...xs) <= -w + 1, "starts fully off-screen left")
+  assert.ok(Math.max(...xs) >= cols - 1, "leaves fully off-screen right")
+  const period = (cols + w + 30) / speed
+  assert.equal(Math.round(trainX(3, cols, speed)), Math.round(trainX(3 + period, cols, speed)))
+})

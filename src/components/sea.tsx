@@ -1,27 +1,28 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { SKY_RAMP } from "@/vendor/ascii-sky/cells"
 import type { SkyPhase } from "@/lib/sky-phase"
 import { easeOut } from "@/lib/orb"
-import { rippleAt, RIPPLE_LIFETIME, seaGlyph, waveAt, type Ripple } from "@/lib/sea"
+import { rippleAt, RIPPLE_LIFETIME, seaGlyph, TRAIN, trainX, waveAt, type Ripple } from "@/lib/sea"
 import { ENGINE_FONT, hex, ORB, useSkyPhase, type RGB } from "./sky"
 
-const LETTERS = SKY_RAMP.slice(-4) // the words are written in the sky's densest glyphs
 const WATER = " .-~=" // horizontal strokes read as swell
-// cells shrink on narrow screens so the words keep enough resolution to read
-const cellFor = (width: number) => (width < 640 ? { w: 3, h: 5 } : { w: 6, h: 10 })
-// Cowboy Bebop's end card — the line that closes every episode, so it closes the page too
-const linesFor = (width: number) => (width < 640 ? ["see you", "space", "cowboy..."] : ["see you", "space cowboy..."])
+// cells are finer on narrow screens so the train keeps its shape
+const cellFor = (width: number) => (width < 640 ? { w: 4, h: 7 } : { w: 6, h: 10 })
 const FPS = 30
+const TRAIN_SPEED = 3.2 // cells per second: an unhurried crossing
+const WATERLINE = 0.5 // fraction of the sea's height where the track runs, just under the surface
+const TRAIN_W = TRAIN[0].length
+const TRAIN_H = TRAIN.length
 
-type Palette = { deep: RGB; crest: RGB; word: RGB; glint: RGB; glintX: number }
+type Palette = { deep: RGB; crest: RGB; ink: RGB; glint: RGB; glintX: number; lamps: number }
 
 const PALETTE: Record<SkyPhase, Omit<Palette, "glintX" | "glint">> = {
-  light: { deep: hex("#2b6cb0"), crest: hex("#a9d3f0"), word: hex("#0f2f4d") },
-  sunset: { deep: hex("#6b3f8f"), crest: hex("#f4a07a"), word: hex("#3b1730") },
-  dark: { deep: hex("#20457f"), crest: hex("#5677ad"), word: hex("#e8eefb") },
+  light: { deep: hex("#2b6cb0"), crest: hex("#a9d3f0"), ink: hex("#1d3d5c"), lamps: 0 },
+  sunset: { deep: hex("#6b3f8f"), crest: hex("#f4a07a"), ink: hex("#3b1730"), lamps: 0.7 },
+  dark: { deep: hex("#20457f"), crest: hex("#5677ad"), ink: hex("#aab8d6"), lamps: 1 },
 }
+const LAMP = hex("#ffd27a")
 const paletteFor = (phase: SkyPhase): Palette => ({
   ...PALETTE[phase],
   glint: ORB[phase].stops[phase === "dark" ? 0 : 1],
@@ -31,13 +32,18 @@ const mix = (a: RGB, b: RGB, p: number): RGB => [a[0] + (b[0] - a[0]) * p, a[1] 
 const mixPalette = (a: Palette, b: Palette, p: number): Palette => ({
   deep: mix(a.deep, b.deep, p),
   crest: mix(a.crest, b.crest, p),
-  word: mix(a.word, b.word, p),
+  ink: mix(a.ink, b.ink, p),
   glint: mix(a.glint, b.glint, p),
   glintX: a.glintX + (b.glintX - a.glintX) * p,
+  lamps: a.lamps + (b.lamps - a.lamps) * p,
 })
 const css = ([r, g, b]: RGB, a = 1) => `rgba(${r | 0},${g | 0},${b | 0},${a})`
+// car bodies (rows with walls) are solid: water must not show through between the windows
+const SOLID = TRAIN.map((row) => (row.includes("|") ? [row.indexOf("|"), row.lastIndexOf("|")] : [1, 0]))
+const POLE_COL = TRAIN[0].indexOf("/")
+const isWindow = (row: string, i: number) => (row[i] === "[" && row[i + 1] === "]") || (row[i] === "]" && row[i - 1] === "[")
 
-/** The ground under the sky: an ASCII sea that mirrors the sky's phase, with a sign-off written in the water. */
+/** The ground under the sky: an ASCII sea that mirrors the sky's phase, with a little train crossing it on a sunken track. */
 export function Sea() {
   const ref = useRef<HTMLCanvasElement>(null)
   const [phase] = useSkyPhase()
@@ -61,9 +67,8 @@ export function Sea() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
     let cols = 0, rows = 0, dpr = 1, width = 0
     let CELL_W = 6, CELL_H = 10
-    let word = new Uint8Array(0) // 2 inside the letters, 1 in the calm water hugging them
     const ripples: Ripple[] = []
-    let visible = false, raf = 0, last = 0, lastTrail = 0
+    let raf = 0, last = 0, lastTrail = 0
     const t0 = performance.now()
 
     const resize = () => {
@@ -76,41 +81,6 @@ export function Sea() {
       canvas.height = Math.round(rect.height * dpr)
       cols = Math.ceil(rect.width / CELL_W)
       rows = Math.ceil(rect.height / CELL_H)
-      // rasterise the words once, then sample it per cell
-      const off = document.createElement("canvas")
-      off.width = Math.ceil(rect.width)
-      off.height = Math.ceil(rect.height)
-      const o = off.getContext("2d", { willReadFrequently: true })
-      word = new Uint8Array(cols * rows)
-      if (!o) return
-      const family = getComputedStyle(document.body).fontFamily
-      o.font = `700 100px ${family}`
-      const LINES = linesFor(rect.width)
-      const widest = Math.max(...LINES.map((l) => o.measureText(l).width)) / 100
-      const lineH = 1.02
-      const size = Math.min((Math.min(rect.width, 1100) * 0.86) / widest, (rect.height * 0.74) / (LINES.length * lineH))
-      o.font = `700 ${size}px ${family}`
-      o.letterSpacing = `${-size * 0.03}px`
-      o.textAlign = "center"
-      o.textBaseline = "middle"
-      const top = rect.height * 0.58 - ((LINES.length - 1) * size * lineH) / 2
-      LINES.forEach((l, i) => o.fillText(l, rect.width / 2, top + i * size * lineH))
-      const px = o.getImageData(0, 0, off.width, off.height).data
-      for (let r = 0; r < rows; r++)
-        for (let c = 0; c < cols; c++) {
-          const x = Math.min(off.width - 1, Math.round(c * CELL_W + CELL_W / 2))
-          const y = Math.min(off.height - 1, Math.round(r * CELL_H + CELL_H / 2))
-          word[r * cols + c] = px[(y * off.width + x) * 4 + 3] > 110 ? 2 : 0
-        }
-      // dilate by one cell: the water right around each letter goes still so the words read
-      const halo = word.slice()
-      for (let r = 0; r < rows; r++)
-        for (let c = 0; c < cols; c++) {
-          if (word[r * cols + c]) continue
-          for (let dr = -1; dr <= 1 && !halo[r * cols + c]; dr++)
-            for (let dc = -2; dc <= 2; dc++) if (word[(r + dr) * cols + c + dc] === 2) { halo[r * cols + c] = 1; break }
-        }
-      word = halo
       draw(performance.now())
     }
 
@@ -130,7 +100,13 @@ export function Sea() {
       ctx.clearRect(0, 0, width, rows * CELL_H)
       ctx.font = `bold ${CELL_H * 0.92}px ${ENGINE_FONT}`
       ctx.textBaseline = "top"
+
       const gx = pal.glintX * width
+      const water = Math.round(rows * WATERLINE) // the train's bottom row sits on this line
+      const top = water - TRAIN_H + 1
+      const tx = reduced ? Math.round((cols - TRAIN_W) / 2) : Math.floor(trainX(t, cols, TRAIN_SPEED))
+      const lamp = mix(pal.ink, LAMP, pal.lamps)
+
       for (let r = 0; r < rows; r++) {
         const depth = r / Math.max(1, rows - 1)
         const y = r * CELL_H
@@ -139,28 +115,65 @@ export function Sea() {
           const x = c * CELL_W
           let rip = 0
           for (const rp of ripples) rip += rippleAt(rp, x, y, t)
-          const cell = word[r * cols + c]
-          const inWord = cell === 2
-          let d = waveAt(c, r, rows, t) + rip * 0.55
-          let colour: RGB
-          let glyph: string
-          let alpha = 1
-          const dx = Math.abs(x - gx)
-          if (inWord) {
-            glyph = seaGlyph(Math.min(1, 0.45 + d * 0.55 + rip * 0.3), LETTERS)
-            colour = mix(pal.word, pal.crest, Math.max(0, Math.min(0.55, (1 - d) * 0.5 + Math.abs(rip) * 0.6)))
-          } else if (dx < glintHalf && Math.sin(t * 5 + r * 1.7 + c * 0.9) > 0.15 - depth * 0.3) {
-            glyph = rip > 0.2 ? "=" : "-"
-            colour = pal.glint
-            alpha = 0.55 + 0.45 * (1 - dx / glintHalf)
-          } else {
-            d -= cell === 1 ? 0.55 : 0.22 // open water reads sparser than the letters, and stills around them
-            glyph = seaGlyph(d, WATER)
-            if (glyph === " ") continue
-            colour = mix(pal.deep, pal.crest, Math.max(0, Math.min(1, d + rip)))
-            alpha = 0.45 + d * 0.55
+
+          // the train itself
+          const tr = r - top
+          const tc = c - tx
+          if (tr >= 0 && tr < TRAIN_H && tc >= 0 && tc < TRAIN_W && TRAIN[tr][tc] === " " && tc >= SOLID[tr][0] && tc <= SOLID[tr][1]) continue
+          // after dusk the pantograph throws the odd spark off the wire
+          if (tr === -1 && tc === POLE_COL && pal.lamps > 0.5 && Math.sin(t * 11) * Math.sin(t * 4.3) > 0.55) {
+            ctx.fillStyle = css(LAMP, pal.lamps)
+            ctx.shadowColor = css(LAMP, 0.9)
+            ctx.shadowBlur = 8
+            ctx.fillText("*", x, y)
+            ctx.shadowBlur = 0
+            continue
           }
-          ctx.fillStyle = css(colour, alpha)
+          if (tr >= 0 && tr < TRAIN_H && tc >= 0 && tc < TRAIN_W && TRAIN[tr][tc] !== " ") {
+            const row = TRAIN[tr]
+            const lit = isWindow(row, tc)
+            ctx.fillStyle = css(lit ? lamp : pal.ink, lit ? 0.55 + 0.45 * pal.lamps : 1)
+            if (lit && pal.lamps > 0.2) {
+              ctx.shadowColor = css(LAMP, 0.8 * pal.lamps)
+              ctx.shadowBlur = 6
+            }
+            ctx.fillText(row[tc], x, y)
+            ctx.shadowBlur = 0
+            continue
+          }
+
+          // its reflection: the train upside down below the track, shaken by the swell and by your ripples
+          const rr = r - water - 1
+          if (rr >= 0 && rr < TRAIN_H) {
+            const src = TRAIN[TRAIN_H - 1 - rr]
+            const wobble = Math.round(Math.sin(t * 2.2 + r * 1.3) * (0.6 + rr * 0.4) + rip * 3)
+            const sc = c - tx - wobble
+            if (sc >= 0 && sc < TRAIN_W && src[sc] !== " " && Math.sin(t * 3 + c * 0.7 + r) > -0.6) {
+              const lit = isWindow(src, sc)
+              const fadeOut = 1 - rr / TRAIN_H
+              ctx.fillStyle = css(lit ? lamp : mix(pal.ink, pal.crest, 0.45), (lit ? 0.5 : 0.3) * fadeOut)
+              ctx.fillText(lit ? "=" : src[sc] === "|" ? "!" : "~", x, y)
+              continue
+            }
+          }
+
+          // the sunken track: a faint line through the water
+          if (r === water + 1 && (c - tx < 0 || c - tx >= TRAIN_W) && c % 2 === 0) {
+            ctx.fillStyle = css(mix(pal.deep, pal.ink, 0.4), 0.35)
+            ctx.fillText("_", x, y - CELL_H * 0.5)
+          }
+
+          const dx = Math.abs(x - gx)
+          let d = waveAt(c, r, rows, t) + rip * 0.55
+          if (dx < glintHalf && Math.sin(t * 5 + r * 1.7 + c * 0.9) > 0.15 - depth * 0.3) {
+            ctx.fillStyle = css(pal.glint, 0.55 + 0.45 * (1 - dx / glintHalf))
+            ctx.fillText(rip > 0.2 ? "=" : "-", x, y)
+            continue
+          }
+          d -= 0.22 // open water stays sparse so the train reads
+          const glyph = seaGlyph(d, WATER)
+          if (glyph === " ") continue
+          ctx.fillStyle = css(mix(pal.deep, pal.crest, Math.max(0, Math.min(1, d + rip))), 0.45 + d * 0.55)
           ctx.fillText(glyph, x, y)
         }
       }
@@ -196,11 +209,7 @@ export function Sea() {
       ripples.push({ x: p.x, y: p.y, born: p.t, amp: 1.1 }, { x: p.x, y: p.y, born: p.t + 0.25, amp: 0.6 })
     }
 
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting
-      if (visible) start()
-      else stop()
-    })
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop()))
     const ro = new ResizeObserver(resize)
     io.observe(canvas)
     ro.observe(canvas)
@@ -212,7 +221,6 @@ export function Sea() {
       dirty.current = false
       draw(performance.now())
     }, 100)
-    document.fonts?.ready.then(resize) // the words are rasterised with the page font; redo once it has loaded
     return () => {
       stop()
       io.disconnect()

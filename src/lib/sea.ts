@@ -38,3 +38,23 @@ export const seaGlyph = (d: number, ramp: string): string => {
   if (d <= 0) return ramp[0]
   return ramp[Math.min(ramp.length - 1, Math.round(d * (ramp.length - 1)))]
 }
+
+// An original little two-car train for the sea railway; "[]" are windows that light up after dusk.
+const CAR = [" ______________________ ", "|  []  []  []  []  []  |", "|______________________|"]
+const POLE = String.raw`           _/\_         `
+export const TRAIN: string[] = [
+  POLE + " " + " ".repeat(CAR[0].length),
+  CAR[0] + " " + CAR[0],
+  CAR[1] + " " + CAR[1],
+  CAR[2] + "=" + CAR[2],
+]
+
+const GAP_COLS = 30 // empty water between passes
+
+/** Left column of the train at time t (s): crosses left→right at `speed` cells/s, then loops after a gap. */
+export const trainX = (t: number, cols: number, speed: number): number => {
+  const w = TRAIN[0].length
+  const period = cols + w + GAP_COLS
+  const along = (((t * speed + cols * 0.4) % period) + period) % period // starts already partway across
+  return along - w
+}
