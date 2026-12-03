@@ -70,34 +70,14 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .sky .sky-ghost { opacity: 1; animation: ghost-out 1.4s var(--ease) forwards; }
 @keyframes ghost-out { to { opacity: 0; filter: blur(2px); } }
 
-/* Sun / moon: one element that travels on an arc between phases (left and top ease differently) */
-.orb {
-  position: absolute; width: 92px; height: 92px; margin-left: -46px; border-radius: 50%; pointer-events: none;
-  left: 72%; top: 64px; opacity: 0.95;
-  background: radial-gradient(circle, #fff6cf 0%, #ffe08a 48%, #ffc95c 72%, rgb(255 201 92 / 0) 73%);
-  box-shadow: 0 0 80px 30px rgb(255 214 110 / 0.45);
-  transition: left 2.2s cubic-bezier(0.45, 0, 0.2, 1), top 2.2s cubic-bezier(0.3, 0.9, 0.3, 1), transform 2.2s var(--ease),
-    background 2.2s var(--ease), box-shadow 2.2s var(--ease), opacity 1.2s var(--ease);
-  animation: orb-breathe 7s ease-in-out infinite alternate;
-}
-[data-sky="sunset"] .orb {
-  left: 16%; top: 228px; transform: scale(1.35);
-  background: radial-gradient(circle, #ffe0b0 0%, #ff9d5c 50%, #e8603c 72%, rgb(232 96 60 / 0) 73%);
-  box-shadow: 0 0 110px 50px rgb(255 120 60 / 0.5);
-}
-[data-sky="dark"] .orb {
-  left: 84%; top: 64px; transform: scale(0.62); mix-blend-mode: screen;
-  background: radial-gradient(circle at 36% 34%, #fdfdf6 0%, #e4e6da 55%, #c3c7ba 71%, rgb(195 199 186 / 0) 72%);
-  box-shadow: 0 0 50px 14px rgb(210 225 255 / 0.22), inset -16px -8px 0 0 rgb(0 0 0 / 0.14);
-}
-@keyframes orb-breathe { to { filter: brightness(1.08) saturate(1.1); } }
+.sky .sky-orb { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 1; }
 
 /* Shooting stars (night only): a bright head with a fading tail; catch one to make a wish */
 .shoot {
   position: absolute; width: var(--len); height: 2px; padding: 10px 0; margin: -10px 0; border: 0; cursor: crosshair;
   pointer-events: auto; transform-origin: right center; transform: rotate(-24deg);
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85)) content-box;
-  animation: shoot 1.5s cubic-bezier(0.3, 0, 0.6, 1) forwards;
+  animation: shoot 1.5s var(--ease) forwards;
 }
 .shoot::after { content: ""; position: absolute; right: -2px; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px rgb(200 220 255 / 0.9); }
 @keyframes shoot {
@@ -274,7 +254,6 @@ a.row:active .t { transform: translateX(3px) scale(0.985); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
   .rv, .split > span { opacity: 1; transform: none; filter: none; }
-  .orb { animation: none; }
   .contrib > i { opacity: var(--o); }
 }
 

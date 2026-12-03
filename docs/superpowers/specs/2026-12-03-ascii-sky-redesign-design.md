@@ -55,6 +55,7 @@ The owner finds the current theme and design system ugly. The goal is a full rep
 - **Layout:** a 600px column. Each section is a grid with a 104px mono label gutter and a content column, collapsing to one column under 560px.
 - **List row primitive:** title, optional description and a mono year. It carries all the row microinteractions and is reused by work, experience, writing, projects and uses.
 - **Nav:** a minimal mono line (home, blog, projects, uses). The existing h/b/p/u keyboard shortcuts are kept, and so is the command palette, restyled to the new tokens.
+- **Sun/moon:** drawn as SKY_RAMP glyphs on the ascii-sky cell grid (src/components/sky.tsx), moving on an arc with --ease; no CSS gradients or glows.
 - **Blog post:** the same column, a mono date line, a 15–16px prose measure, and Shiki code blocks restyled to the tokens.
 
 ## Builder's calls (made, flag if wrong)
