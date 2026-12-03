@@ -7,11 +7,12 @@ import { easeOut } from "@/lib/orb"
 import { rippleAt, RIPPLE_LIFETIME, seaGlyph, waveAt, type Ripple } from "@/lib/sea"
 import { ENGINE_FONT, hex, ORB, useSkyPhase, type RGB } from "./sky"
 
-const LETTERS = SKY_RAMP.slice(-4) // the name is written in the sky's densest glyphs
+const LETTERS = SKY_RAMP.slice(-4) // the words are written in the sky's densest glyphs
 const WATER = " .-~=" // horizontal strokes read as swell
-// cells shrink on narrow screens so the name keeps enough resolution to read
-const cellFor = (width: number) => (width < 640 ? { w: 4, h: 7 } : { w: 6, h: 10 })
-const WORD = "sudhanshu"
+// cells shrink on narrow screens so the words keep enough resolution to read
+const cellFor = (width: number) => (width < 640 ? { w: 3, h: 5 } : { w: 6, h: 10 })
+// Cowboy Bebop's end card — the line that closes every episode, so it closes the page too
+const linesFor = (width: number) => (width < 640 ? ["see you", "space", "cowboy..."] : ["see you", "space cowboy..."])
 const FPS = 30
 
 type Palette = { deep: RGB; crest: RGB; word: RGB; glint: RGB; glintX: number }
@@ -36,7 +37,7 @@ const mixPalette = (a: Palette, b: Palette, p: number): Palette => ({
 })
 const css = ([r, g, b]: RGB, a = 1) => `rgba(${r | 0},${g | 0},${b | 0},${a})`
 
-/** The ground under the sky: an ASCII sea that mirrors the sky's phase, with the name written in the water. */
+/** The ground under the sky: an ASCII sea that mirrors the sky's phase, with a sign-off written in the water. */
 export function Sea() {
   const ref = useRef<HTMLCanvasElement>(null)
   const [phase] = useSkyPhase()
@@ -60,7 +61,7 @@ export function Sea() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
     let cols = 0, rows = 0, dpr = 1, width = 0
     let CELL_W = 6, CELL_H = 10
-    let word = new Uint8Array(0) // 2 inside the name's letters, 1 in the calm water hugging them
+    let word = new Uint8Array(0) // 2 inside the letters, 1 in the calm water hugging them
     const ripples: Ripple[] = []
     let visible = false, raf = 0, last = 0, lastTrail = 0
     const t0 = performance.now()
@@ -75,7 +76,7 @@ export function Sea() {
       canvas.height = Math.round(rect.height * dpr)
       cols = Math.ceil(rect.width / CELL_W)
       rows = Math.ceil(rect.height / CELL_H)
-      // rasterise the name once, then sample it per cell
+      // rasterise the words once, then sample it per cell
       const off = document.createElement("canvas")
       off.width = Math.ceil(rect.width)
       off.height = Math.ceil(rect.height)
@@ -84,12 +85,16 @@ export function Sea() {
       if (!o) return
       const family = getComputedStyle(document.body).fontFamily
       o.font = `700 100px ${family}`
-      const size = Math.min((Math.min(rect.width, 1100) * 0.86) / (o.measureText(WORD).width / 100), rect.height * 0.7)
+      const LINES = linesFor(rect.width)
+      const widest = Math.max(...LINES.map((l) => o.measureText(l).width)) / 100
+      const lineH = 1.02
+      const size = Math.min((Math.min(rect.width, 1100) * 0.86) / widest, (rect.height * 0.74) / (LINES.length * lineH))
       o.font = `700 ${size}px ${family}`
       o.letterSpacing = `${-size * 0.03}px`
       o.textAlign = "center"
       o.textBaseline = "middle"
-      o.fillText(WORD, rect.width / 2, rect.height * 0.6)
+      const top = rect.height * 0.58 - ((LINES.length - 1) * size * lineH) / 2
+      LINES.forEach((l, i) => o.fillText(l, rect.width / 2, top + i * size * lineH))
       const px = o.getImageData(0, 0, off.width, off.height).data
       for (let r = 0; r < rows; r++)
         for (let c = 0; c < cols; c++) {
@@ -97,7 +102,7 @@ export function Sea() {
           const y = Math.min(off.height - 1, Math.round(r * CELL_H + CELL_H / 2))
           word[r * cols + c] = px[(y * off.width + x) * 4 + 3] > 110 ? 2 : 0
         }
-      // dilate by one cell: the water right around each letter goes still so the name reads
+      // dilate by one cell: the water right around each letter goes still so the words read
       const halo = word.slice()
       for (let r = 0; r < rows; r++)
         for (let c = 0; c < cols; c++) {
@@ -207,7 +212,7 @@ export function Sea() {
       dirty.current = false
       draw(performance.now())
     }, 100)
-    document.fonts?.ready.then(resize) // the name is rasterised with the page font; redo once it has loaded
+    document.fonts?.ready.then(resize) // the words are rasterised with the page font; redo once it has loaded
     return () => {
       stop()
       io.disconnect()
