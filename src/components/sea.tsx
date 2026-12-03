@@ -13,7 +13,8 @@ import { ENGINE_FONT, hex, ORB, useSkyPhase, type RGB } from "./sky"
  * strokes where the image has edges, and each glyph coloured from the pixel under it.
  */
 
-const cellFor = (width: number) => (width < 640 ? { w: 3, h: 5 } : { w: 4, h: 7 })
+// the header sky's own cell (ascii-sky: 6 × 9.75) so footer and header read as one picture; a little finer on phones
+const cellFor = (width: number) => (width < 640 ? { w: 4.5, h: 7.3 } : { w: 6, h: 9.75 })
 const FPS = 24
 const SLOW_MS = 28 // if a frame costs more than this, halve the frame rate
 const CAR = 132 // px
@@ -33,19 +34,19 @@ type Base = Omit<Pal, "glint" | "glintX">
 // painted with a dark tram on pale water, and the night scene is painted bright enough to register at all.
 const PAL: Record<SkyPhase, Base> = {
   light: {
-    skyTop: hex("#a9d4f2"), skyLow: hex("#eef7fc"), cloud: hex("#ffffff"), cloudShade: hex("#a9c3d8"), far: hex("#5d7f96"),
-    waterTop: hex("#c4e2f5"), waterDeep: hex("#6fa6d1"), foam: hex("#ffffff"), train: hex("#34435a"), roof: hex("#1d2635"),
-    stripe: hex("#b8473b"), window: hex("#d8ecf8"), pole: hex("#2f3a48"), lamps: 0, night: 0,
+    skyTop: hex("#6fb3e8"), skyLow: hex("#dcefFa"), cloud: hex("#ffffff"), cloudShade: hex("#bcd3e6"), far: hex("#5b86a3"),
+    waterTop: hex("#79b9e4"), waterDeep: hex("#2a67a6"), foam: hex("#e6f5ff"), train: hex("#f2ebda"), roof: hex("#566173"),
+    stripe: hex("#c4473a"), window: hex("#2b4562"), pole: hex("#3a4553"), lamps: 0, night: 0,
   },
   sunset: {
-    skyTop: hex("#9a7cc0"), skyLow: hex("#ffd0a6"), cloud: hex("#fff0e2"), cloudShade: hex("#c98fb0"), far: hex("#6d4570"),
-    waterTop: hex("#f9c9a6"), waterDeep: hex("#a0679c"), foam: hex("#fff4ea"), train: hex("#3d2538"), roof: hex("#24151f"),
-    stripe: hex("#d9622d"), window: hex("#ffcf80"), pole: hex("#341f30"), lamps: 0.75, night: 0,
+    skyTop: hex("#5b479a"), skyLow: hex("#ffae78"), cloud: hex("#ffd3ae"), cloudShade: hex("#ad6f98"), far: hex("#4a2c55"),
+    waterTop: hex("#ef976d"), waterDeep: hex("#472d68"), foam: hex("#ffe1c6"), train: hex("#f1d6bd"), roof: hex("#3a2434"),
+    stripe: hex("#d9622d"), window: hex("#ffcf80"), pole: hex("#2a1a28"), lamps: 0.75, night: 0.3,
   },
   dark: {
-    skyTop: hex("#122452"), skyLow: hex("#33568f"), cloud: hex("#7d97c6"), cloudShade: hex("#3a5384"), far: hex("#5a73a3"),
-    waterTop: hex("#36589a"), waterDeep: hex("#0e1d42"), foam: hex("#9fb6e0"), train: hex("#8a9bbd"), roof: hex("#5d6e93"),
-    stripe: hex("#b7c6e6"), window: hex("#ffd27a"), pole: hex("#7d90b8"), lamps: 1, night: 1,
+    skyTop: hex("#060e26"), skyLow: hex("#18325f"), cloud: hex("#3c5687"), cloudShade: hex("#19294e"), far: hex("#0b1428"),
+    waterTop: hex("#173264"), waterDeep: hex("#050b1d"), foam: hex("#4e6ca3"), train: hex("#6a7ca6"), roof: hex("#3b4a6e"),
+    stripe: hex("#a8b9e0"), window: hex("#ffd27a"), pole: hex("#5d6f9a"), lamps: 1, night: 1,
   },
 }
 const palFor = (p: SkyPhase): Pal => ({ ...PAL[p], glint: ORB[p].stops[p === "dark" ? 0 : 1], glintX: ORB[p].fx })
@@ -91,6 +92,14 @@ function paintScene(g: CanvasRenderingContext2D, W: number, H: number, t: number
       for (const [dx, dy, r] of [[-46, 6, 22], [-18, -10, 30], [16, -16, 34], [48, -2, 26], [74, 8, 18], [0, 10, 26]])
         g.moveTo(cx + dx * s + r * s, cy + dy * s), g.arc(cx + dx * s, cy + dy * s, r * s, 0, Math.PI * 2)
       g.fill()
+    }
+  }
+  // stars after dark, twinkling at their own pace
+  if (pal.night > 0.4) {
+    for (let i = 0; i < 60; i++) {
+      const tw = 0.5 + 0.5 * Math.sin(t * (1 + hash(i + 300) * 2) + i)
+      g.fillStyle = `rgba(255,255,255,${(pal.night * (0.35 + 0.65 * tw)).toFixed(3)})`
+      g.fillRect(hash(i + 100) * W, hash(i + 200) * horizon * 0.85, 6, 9) // one cell each, like the header's stars
     }
   }
   clouds()
@@ -310,13 +319,14 @@ export function Sea() {
       const px = g.getImageData(0, 0, cols, rows).data
       for (let i = 0; i < cols * rows; i++) L[i] = (0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]) / 255
 
-      // 2. convert to ASCII
+      // 2. convert to ASCII the way the header sky is drawn: every cell is a tile in the image's colour,
+      //    inset 1px for the grid gap, with a glyph on top in a deeper (or, on dark tiles, lighter) shade
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, W, H)
-      ctx.font = `bold ${CH * 1.02}px ${ENGINE_FONT}`
-      ctx.textBaseline = "top"
+      ctx.font = `bold ${CH * 0.86}px ${ENGINE_FONT}`
+      ctx.textBaseline = "middle"
+      ctx.textAlign = "center"
       const horizonRow = Math.floor(rows * 0.3)
-      const dark = P.night > 0.5
       for (let r = 1; r < rows - 1; r++) {
         const y = r * CH
         const under = r > horizonRow
@@ -325,18 +335,19 @@ export function Sea() {
           let rip = 0
           for (const rp of ripples) rip += rippleAt(rp, x, y, t)
           // water bends what it reflects: sample sideways by the swell and by the visitor's ripples
-          const shift = under ? Math.round(Math.sin(t * 1.7 + r * 0.85) * 0.9 + rip * 5) : 0
+          const shift = under ? Math.round(Math.sin(t * 1.7 + r * 0.85) * 0.9 + rip * 4) : 0
           const sc = Math.min(cols - 2, Math.max(1, c + shift))
           const i = r * cols + sc
           const lum = L[i]
-          const density = Math.min(1, Math.max(0, ((dark ? lum : 1 - lum) - 0.04) * 1.3 + Math.abs(rip) * 0.25))
-          const glyph = cellGlyph(density, (L[i + 1] - L[i - 1]) * 1.6, (L[i + cols] - L[i - cols]) * 1.6)
+          let tile: RGB = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]
+          if (rip > 0.15) tile = mix(tile, P.foam, Math.min(0.6, rip * 0.5)) // ripple crests catch the light
+          ctx.fillStyle = rgb(tile)
+          ctx.fillRect(x + 1, y + 1, CW - 1, CH - 1)
+          const density = Math.min(1, Math.max(0, (1 - lum) * 1.1))
+          const glyph = cellGlyph(density, (L[i + 1] - L[i - 1]) * 1.4, (L[i + cols] - L[i - cols]) * 1.4)
           if (glyph === " ") continue
-          let col: RGB = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]
-          // keep colour but make sure it reads on the page: deepen on light pages, lift on dark ones
-          col = dark ? mix(col, [255, 255, 255], 0.1) : mix(col, [20, 24, 32], 0.12)
-          ctx.fillStyle = rgb(col, 0.5 + density * 0.5)
-          ctx.fillText(glyph, x, y)
+          ctx.fillStyle = rgb(lum > 0.42 ? mix(tile, [12, 18, 34], 0.34) : mix(tile, [255, 255, 255], 0.26))
+          ctx.fillText(glyph, x + CW / 2 + 0.5, y + CH / 2 + 0.5)
         }
       }
     }
