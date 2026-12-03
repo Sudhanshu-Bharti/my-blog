@@ -220,9 +220,9 @@ time { white-space: nowrap; }
 .footer { margin-top: 120px; color: var(--mid); container-type: inline-size; }
 /* the sea runs edge to edge under the column and rises out of the page like the sky sinks into it */
 .sea {
-  display: block; position: relative; left: 50%; width: 100vw; margin-left: -50vw; height: clamp(220px, 26vw, 320px); cursor: crosshair; touch-action: pan-y;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 38%, #000 82%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 38%, #000 82%, transparent);
+  display: block; position: relative; left: 50%; width: 100vw; margin-left: -50vw; height: clamp(260px, 30vw, 380px); cursor: crosshair; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 86%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 86%, transparent);
 }
 .signoff { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-bottom: 32px; }
 .sign { font-size: clamp(24px, 4vw, 30px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.15; color: var(--fg); }
@@ -263,7 +263,7 @@ time { white-space: nowrap; }
 .shiki { background-color: transparent !important; }
 
 @media (max-width: 560px) {
-  .sea { height: 220px; }
+  .sea { height: 260px; }
   .section { grid-template-columns: 1fr; }
   .section > .label { padding: 0 0 8px; }
   .signoff { flex-direction: column; align-items: flex-start; }

@@ -3,84 +3,288 @@
 import { useEffect, useRef } from "react"
 import type { SkyPhase } from "@/lib/sky-phase"
 import { easeOut } from "@/lib/orb"
-import { rippleAt, RIPPLE_LIFETIME, seaGlyph, TRAIN, trainX, waveAt, type Ripple } from "@/lib/sea"
+import { cellGlyph, rippleAt, RIPPLE_LIFETIME, trainX, type Ripple } from "@/lib/sea"
 import { ENGINE_FONT, hex, ORB, useSkyPhase, type RGB } from "./sky"
 
-const WATER = " .-~=" // horizontal strokes read as swell
-// cells are finer on narrow screens so the train keeps its shape
-const cellFor = (width: number) => (width < 640 ? { w: 4, h: 7 } : { w: 6, h: 10 })
-const FPS = 30
-const TRAIN_SPEED = 3.2 // cells per second: an unhurried crossing
-const WATERLINE = 0.5 // fraction of the sea's height where the track runs, just under the surface
-const TRAIN_W = TRAIN[0].length
-const TRAIN_H = TRAIN.length
+/*
+ * The footer is a small painted scene — a tram crossing a shallow sea on a sunken track, telegraph poles,
+ * islands, clouds and their reflections — rendered every frame into a tiny offscreen canvas at one pixel
+ * per cell, then converted to ASCII the way image→ASCII generators do: brightness-mapped density, contour
+ * strokes where the image has edges, and each glyph coloured from the pixel under it.
+ */
 
-type Palette = { deep: RGB; crest: RGB; ink: RGB; glint: RGB; glintX: number; lamps: number }
+const cellFor = (width: number) => (width < 640 ? { w: 3, h: 5 } : { w: 4, h: 7 })
+const FPS = 24
+const SLOW_MS = 28 // if a frame costs more than this, halve the frame rate
+const CAR = 132 // px
+const CARS = 3
+const TRAIN_LEN = CARS * CAR + (CARS - 1) * 6
+const TRAIN_SPEED = 38 // px/s
+const POLE_EVERY = 170
 
-const PALETTE: Record<SkyPhase, Omit<Palette, "glintX" | "glint">> = {
-  light: { deep: hex("#2b6cb0"), crest: hex("#a9d3f0"), ink: hex("#1d3d5c"), lamps: 0 },
-  sunset: { deep: hex("#6b3f8f"), crest: hex("#f4a07a"), ink: hex("#3b1730"), lamps: 0.7 },
-  dark: { deep: hex("#20457f"), crest: hex("#5677ad"), ink: hex("#aab8d6"), lamps: 1 },
+type Pal = {
+  skyTop: RGB; skyLow: RGB; cloud: RGB; cloudShade: RGB; far: RGB
+  waterTop: RGB; waterDeep: RGB; foam: RGB; train: RGB; roof: RGB; stripe: RGB; window: RGB; pole: RGB; glint: RGB
+  lamps: number; glintX: number; night: number
 }
-const LAMP = hex("#ffd27a")
-const paletteFor = (phase: SkyPhase): Palette => ({
-  ...PALETTE[phase],
-  glint: ORB[phase].stops[phase === "dark" ? 0 : 1],
-  glintX: ORB[phase].fx, // the streak of light sits right under the sun / moon
-})
-const mix = (a: RGB, b: RGB, p: number): RGB => [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p]
-const mixPalette = (a: Palette, b: Palette, p: number): Palette => ({
-  deep: mix(a.deep, b.deep, p),
-  crest: mix(a.crest, b.crest, p),
-  ink: mix(a.ink, b.ink, p),
-  glint: mix(a.glint, b.glint, p),
-  glintX: a.glintX + (b.glintX - a.glintX) * p,
-  lamps: a.lamps + (b.lamps - a.lamps) * p,
-})
-const css = ([r, g, b]: RGB, a = 1) => `rgba(${r | 0},${g | 0},${b | 0},${a})`
-// car bodies (rows with walls) are solid: water must not show through between the windows
-const SOLID = TRAIN.map((row) => (row.includes("|") ? [row.indexOf("|"), row.lastIndexOf("|")] : [1, 0]))
-const POLE_COL = TRAIN[0].indexOf("/")
-const isWindow = (row: string, i: number) => (row[i] === "[" && row[i + 1] === "]") || (row[i] === "]" && row[i - 1] === "[")
+type Base = Omit<Pal, "glint" | "glintX">
 
-/** The ground under the sky: an ASCII sea that mirrors the sky's phase, with a little train crossing it on a sunken track. */
+// Light pages turn dark pixels into dense glyphs, dark pages turn bright pixels dense — so the day scene is
+// painted with a dark tram on pale water, and the night scene is painted bright enough to register at all.
+const PAL: Record<SkyPhase, Base> = {
+  light: {
+    skyTop: hex("#a9d4f2"), skyLow: hex("#eef7fc"), cloud: hex("#ffffff"), cloudShade: hex("#a9c3d8"), far: hex("#5d7f96"),
+    waterTop: hex("#c4e2f5"), waterDeep: hex("#6fa6d1"), foam: hex("#ffffff"), train: hex("#34435a"), roof: hex("#1d2635"),
+    stripe: hex("#b8473b"), window: hex("#d8ecf8"), pole: hex("#2f3a48"), lamps: 0, night: 0,
+  },
+  sunset: {
+    skyTop: hex("#9a7cc0"), skyLow: hex("#ffd0a6"), cloud: hex("#fff0e2"), cloudShade: hex("#c98fb0"), far: hex("#6d4570"),
+    waterTop: hex("#f9c9a6"), waterDeep: hex("#a0679c"), foam: hex("#fff4ea"), train: hex("#3d2538"), roof: hex("#24151f"),
+    stripe: hex("#d9622d"), window: hex("#ffcf80"), pole: hex("#341f30"), lamps: 0.75, night: 0,
+  },
+  dark: {
+    skyTop: hex("#122452"), skyLow: hex("#33568f"), cloud: hex("#7d97c6"), cloudShade: hex("#3a5384"), far: hex("#5a73a3"),
+    waterTop: hex("#36589a"), waterDeep: hex("#0e1d42"), foam: hex("#9fb6e0"), train: hex("#8a9bbd"), roof: hex("#5d6e93"),
+    stripe: hex("#b7c6e6"), window: hex("#ffd27a"), pole: hex("#7d90b8"), lamps: 1, night: 1,
+  },
+}
+const palFor = (p: SkyPhase): Pal => ({ ...PAL[p], glint: ORB[p].stops[p === "dark" ? 0 : 1], glintX: ORB[p].fx })
+const mixN = (a: number, b: number, p: number) => a + (b - a) * p
+const mix = (a: RGB, b: RGB, p: number): RGB => [mixN(a[0], b[0], p), mixN(a[1], b[1], p), mixN(a[2], b[2], p)]
+const mixPal = (a: Pal, b: Pal, p: number): Pal => {
+  const out = { ...a } as Record<string, RGB | number>
+  for (const k of Object.keys(a) as (keyof Pal)[]) {
+    const x = a[k], y = b[k]
+    out[k] = typeof x === "number" ? mixN(x, y as number, p) : mix(x, y as RGB, p)
+  }
+  return out as unknown as Pal
+}
+const rgb = ([r, g, b]: RGB, a = 1) => `rgba(${r | 0},${g | 0},${b | 0},${a})`
+const hash = (n: number) => {
+  const v = Math.sin(n * 127.1) * 43758.5453
+  return v - Math.floor(v)
+}
+
+// ── the painting (logical css px; the context is scaled down to one pixel per cell) ──────────────
+
+function paintScene(g: CanvasRenderingContext2D, W: number, H: number, t: number, pal: Pal) {
+  const horizon = H * 0.3
+  const track = H * 0.64
+
+  // sky and clouds
+  const sky = g.createLinearGradient(0, 0, 0, horizon)
+  sky.addColorStop(0, rgb(pal.skyTop))
+  sky.addColorStop(1, rgb(pal.skyLow))
+  g.fillStyle = sky
+  g.fillRect(0, 0, W, horizon + 1)
+  const clouds = () => {
+    for (let i = 0; i < 5; i++) {
+      const span = W + 400
+      const cx = ((hash(i) * span + t * (5 + i * 1.5)) % span) - 200
+      const cy = horizon * (0.35 + hash(i + 9) * 0.4)
+      const s = 0.7 + hash(i + 3) * 0.8
+      const grad = g.createLinearGradient(0, cy - 30 * s, 0, cy + 22 * s)
+      grad.addColorStop(0, rgb(pal.cloud))
+      grad.addColorStop(1, rgb(pal.cloudShade))
+      g.fillStyle = grad
+      g.beginPath()
+      for (const [dx, dy, r] of [[-46, 6, 22], [-18, -10, 30], [16, -16, 34], [48, -2, 26], [74, 8, 18], [0, 10, 26]])
+        g.moveTo(cx + dx * s + r * s, cy + dy * s), g.arc(cx + dx * s, cy + dy * s, r * s, 0, Math.PI * 2)
+      g.fill()
+    }
+  }
+  clouds()
+
+  // distant islands with a few trees and a house
+  const islands = () => {
+    g.fillStyle = rgb(pal.far)
+    for (const [x0, x1, h] of [[0.06, 0.3, 26], [0.62, 0.95, 34]] as const) {
+      const a = x0 * W, b = x1 * W
+      g.beginPath()
+      g.moveTo(a, horizon + 1)
+      g.bezierCurveTo(a + (b - a) * 0.2, horizon - h, a + (b - a) * 0.7, horizon - h * 1.1, b, horizon + 1)
+      g.fill()
+      for (let k = 0; k < 6; k++) {
+        const tx = a + (b - a) * (0.25 + k * 0.09)
+        const th = h * (0.6 + hash(k + x0 * 10) * 0.5)
+        g.beginPath()
+        g.arc(tx, horizon - th, 5 + hash(k) * 4, 0, Math.PI * 2)
+        g.fill()
+      }
+    }
+    const hx = 0.78 * W, hy = horizon - 30
+    g.fillRect(hx, hy, 18, 12)
+    g.beginPath()
+    g.moveTo(hx - 3, hy), g.lineTo(hx + 9, hy - 9), g.lineTo(hx + 21, hy), g.fill()
+  }
+  islands()
+
+  // the sea
+  const sea = g.createLinearGradient(0, horizon, 0, H)
+  sea.addColorStop(0, rgb(pal.waterTop))
+  sea.addColorStop(1, rgb(pal.waterDeep))
+  g.fillStyle = sea
+  g.fillRect(0, horizon, W, H - horizon)
+
+  // sky, clouds and islands mirrored in the water
+  g.save()
+  g.beginPath()
+  g.rect(0, horizon, W, H - horizon)
+  g.clip()
+  g.translate(0, horizon * 2)
+  g.scale(1, -1)
+  g.globalAlpha = 0.32
+  clouds()
+  islands()
+  g.restore()
+
+  // swell: drifting strokes of foam
+  g.fillStyle = rgb(pal.foam, 0.55)
+  for (let i = 0; i < 34; i++) {
+    const y = horizon + 4 + hash(i + 40) * (H - horizon)
+    const depth = (y - horizon) / (H - horizon)
+    const len = 14 + depth * 70 * hash(i + 7)
+    const x = ((hash(i) * (W + 200) + t * (6 + depth * 14)) % (W + 200)) - 100
+    g.fillRect(x, y, len, 0.8 + depth)
+  }
+
+  // the light path under the sun / moon
+  const gx = pal.glintX * W
+  for (let y = horizon + 2; y < H; y += 3) {
+    const depth = (y - horizon) / (H - horizon)
+    const half = 6 + depth * 60
+    const flick = 0.5 + 0.5 * Math.sin(t * 3.1 + y * 0.9)
+    g.fillStyle = rgb(pal.glint, (0.35 + 0.5 * flick) * (1 - depth * 0.4))
+    g.fillRect(gx - half * (0.4 + 0.6 * hash(y)), y, half * (0.8 + hash(y + 1)), 1.4)
+  }
+
+  // the line: poles, wires and the tram — and all of it again upside down in the water
+  const tx = trainX(t, W, TRAIN_LEN, TRAIN_SPEED)
+  const line = (reflection: boolean) => {
+    // poles and sagging wires
+    g.strokeStyle = rgb(pal.pole)
+    g.fillStyle = rgb(pal.pole)
+    g.lineWidth = 1.6
+    const poles: number[] = []
+    for (let x = -POLE_EVERY / 2; x < W + POLE_EVERY; x += POLE_EVERY) poles.push(x)
+    for (const x of poles) {
+      g.fillRect(x - 1.5, track - 96, 3, 100)
+      g.fillRect(x - 13, track - 92, 26, 2.5)
+      g.fillRect(x - 12, track - 96, 3, 4), g.fillRect(x + 9, track - 96, 3, 4)
+    }
+    g.lineWidth = 1
+    for (let i = 0; i < poles.length - 1; i++)
+      for (const dx of [-10, 10]) {
+        g.beginPath()
+        g.moveTo(poles[i] + dx, track - 94)
+        g.quadraticCurveTo((poles[i] + poles[i + 1]) / 2 + dx, track - 80, poles[i + 1] + dx, track - 94)
+        g.stroke()
+      }
+    // sunken track
+    g.fillRect(0, track + 3, W, 1.5)
+
+    // the tram: three cars, rounded roofs, a stripe, windows, doors, a pantograph on the middle car
+    for (let k = 0; k < CARS; k++) {
+      const x = tx + k * (CAR + 6)
+      const top = track - 46
+      g.fillStyle = rgb(pal.train)
+      g.beginPath()
+      g.roundRect(x, top, CAR, 46, [14, 14, 3, 3])
+      g.fill()
+      g.fillStyle = rgb(pal.roof)
+      g.beginPath()
+      g.roundRect(x + 4, top - 4, CAR - 8, 7, 4)
+      g.fill()
+      g.fillStyle = rgb(pal.stripe)
+      g.fillRect(x, top + 31, CAR, 5)
+      for (let w = 0; w < 6; w++) {
+        const wx = x + 10 + w * 19
+        const isDoor = w === 3
+        g.fillStyle = rgb(isDoor ? pal.roof : pal.window, isDoor ? 1 : 0.6 + 0.4 * pal.lamps)
+        g.fillRect(wx, top + 10, 12, isDoor ? 32 : 15)
+      }
+      if (k === 0) {
+        // a lamp up front; after dusk it throws a beam across the water
+        g.fillStyle = rgb(pal.window)
+        g.beginPath()
+        g.arc(x + CAR - 4, top + 26, 3, 0, Math.PI * 2)
+        g.fill()
+      }
+      if (k === 1 && !reflection) {
+        g.strokeStyle = rgb(pal.pole)
+        g.lineWidth = 1.4
+        g.beginPath()
+        g.moveTo(x + CAR / 2 - 12, top - 4), g.lineTo(x + CAR / 2, top - 30), g.lineTo(x + CAR / 2 + 12, top - 4)
+        g.moveTo(x + CAR / 2 - 14, top - 30), g.lineTo(x + CAR / 2 + 14, top - 30)
+        g.stroke()
+      }
+    }
+    // head of the tram is the last car (moving right)
+    if (pal.lamps > 0.3 && !reflection) {
+      const hx = tx + TRAIN_LEN
+      const beam = g.createLinearGradient(hx, 0, hx + 220, 0)
+      beam.addColorStop(0, rgb(pal.window, 0.55 * pal.lamps))
+      beam.addColorStop(1, rgb(pal.window, 0))
+      g.fillStyle = beam
+      g.beginPath()
+      g.moveTo(hx, track - 22), g.lineTo(hx + 220, track - 4), g.lineTo(hx + 220, track + 16), g.lineTo(hx, track - 16)
+      g.fill()
+    }
+  }
+  line(false)
+  g.save()
+  g.beginPath()
+  g.rect(0, track + 4, W, H - track)
+  g.clip()
+  g.translate(0, (track + 4) * 2)
+  g.scale(1, -1)
+  g.globalAlpha = 0.42
+  line(true)
+  g.restore()
+}
+
 export function Sea() {
   const ref = useRef<HTMLCanvasElement>(null)
   const [phase] = useSkyPhase()
-  const palette = useRef<Palette | null>(null)
-  const fade = useRef<{ from: Palette; to: Palette; start: number } | null>(null)
+  const pal = useRef<Pal | null>(null)
+  const fade = useRef<{ from: Pal; to: Pal; start: number } | null>(null)
   const dirty = useRef(true)
 
   useEffect(() => {
     if (!phase) return
-    const to = paletteFor(phase)
-    const from = palette.current
-    if (!from) palette.current = to
-    else fade.current = { from, to, start: performance.now() }
+    const to = palFor(phase)
+    if (!pal.current) pal.current = to
+    else fade.current = { from: pal.current, to, start: performance.now() }
     dirty.current = true
   }, [phase])
 
   useEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext("2d")
-    if (!canvas || !ctx) return
+    const scene = document.createElement("canvas")
+    const g = scene.getContext("2d", { willReadFrequently: true })
+    if (!canvas || !ctx || !g) return
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
-    let cols = 0, rows = 0, dpr = 1, width = 0
-    let CELL_W = 6, CELL_H = 10
+    let cols = 0, rows = 0, dpr = 1, W = 0, H = 0, CW = 5, CH = 8
+    let L = new Float32Array(0)
     const ripples: Ripple[] = []
-    let raf = 0, last = 0, lastTrail = 0
+    let raf = 0, last = 0, lastTrail = 0, fps = FPS, cost = 0
     const t0 = performance.now()
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
       if (rect.width < 1) return
-      width = rect.width
-      ;({ w: CELL_W, h: CELL_H } = cellFor(rect.width))
+      W = rect.width
+      H = rect.height
+      ;({ w: CW, h: CH } = cellFor(W))
       dpr = Math.min(devicePixelRatio || 1, 2)
-      canvas.width = Math.round(rect.width * dpr)
-      canvas.height = Math.round(rect.height * dpr)
-      cols = Math.ceil(rect.width / CELL_W)
-      rows = Math.ceil(rect.height / CELL_H)
+      canvas.width = Math.round(W * dpr)
+      canvas.height = Math.round(H * dpr)
+      cols = Math.ceil(W / CW)
+      rows = Math.ceil(H / CH)
+      scene.width = cols
+      scene.height = rows
+      L = new Float32Array(cols * rows)
       draw(performance.now())
     }
 
@@ -89,91 +293,49 @@ export function Sea() {
       const f = fade.current
       if (f) {
         const p = easeOut(Math.min(1, (now - f.start) / 1200))
-        palette.current = mixPalette(f.from, f.to, p)
+        pal.current = mixPal(f.from, f.to, p)
         if (p >= 1) fade.current = null
       }
-      const pal = palette.current
-      if (!pal) return
-      const t = reduced ? 0 : (now - t0) / 1000
+      const P = pal.current
+      if (!P) return
+      const t = reduced ? 8 : (now - t0) / 1000
       while (ripples.length && t - ripples[0].born > RIPPLE_LIFETIME) ripples.shift()
+
+      // 1. paint the scene at one pixel per cell
+      // narrow screens see a zoomed-out view of the same scene instead of a tram wider than the phone
+      const k = Math.min(1, Math.max(0.45, W / 1000))
+      g.setTransform((cols / W) * k, 0, 0, (rows / H) * k, 0, 0)
+      g.clearRect(0, 0, W / k, H / k)
+      paintScene(g, W / k, H / k, t, P)
+      const px = g.getImageData(0, 0, cols, rows).data
+      for (let i = 0; i < cols * rows; i++) L[i] = (0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]) / 255
+
+      // 2. convert to ASCII
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, width, rows * CELL_H)
-      ctx.font = `bold ${CELL_H * 0.92}px ${ENGINE_FONT}`
+      ctx.clearRect(0, 0, W, H)
+      ctx.font = `bold ${CH * 1.02}px ${ENGINE_FONT}`
       ctx.textBaseline = "top"
-
-      const gx = pal.glintX * width
-      const water = Math.round(rows * WATERLINE) // the train's bottom row sits on this line
-      const top = water - TRAIN_H + 1
-      const tx = reduced ? Math.round((cols - TRAIN_W) / 2) : Math.floor(trainX(t, cols, TRAIN_SPEED))
-      const lamp = mix(pal.ink, LAMP, pal.lamps)
-
-      for (let r = 0; r < rows; r++) {
-        const depth = r / Math.max(1, rows - 1)
-        const y = r * CELL_H
-        const glintHalf = 10 + depth * 70 // the light path widens towards the shore
-        for (let c = 0; c < cols; c++) {
-          const x = c * CELL_W
+      const horizonRow = Math.floor(rows * 0.3)
+      const dark = P.night > 0.5
+      for (let r = 1; r < rows - 1; r++) {
+        const y = r * CH
+        const under = r > horizonRow
+        for (let c = 1; c < cols - 1; c++) {
+          const x = c * CW
           let rip = 0
           for (const rp of ripples) rip += rippleAt(rp, x, y, t)
-
-          // the train itself
-          const tr = r - top
-          const tc = c - tx
-          if (tr >= 0 && tr < TRAIN_H && tc >= 0 && tc < TRAIN_W && TRAIN[tr][tc] === " " && tc >= SOLID[tr][0] && tc <= SOLID[tr][1]) continue
-          // after dusk the pantograph throws the odd spark off the wire
-          if (tr === -1 && tc === POLE_COL && pal.lamps > 0.5 && Math.sin(t * 11) * Math.sin(t * 4.3) > 0.55) {
-            ctx.fillStyle = css(LAMP, pal.lamps)
-            ctx.shadowColor = css(LAMP, 0.9)
-            ctx.shadowBlur = 8
-            ctx.fillText("*", x, y)
-            ctx.shadowBlur = 0
-            continue
-          }
-          if (tr >= 0 && tr < TRAIN_H && tc >= 0 && tc < TRAIN_W && TRAIN[tr][tc] !== " ") {
-            const row = TRAIN[tr]
-            const lit = isWindow(row, tc)
-            ctx.fillStyle = css(lit ? lamp : pal.ink, lit ? 0.55 + 0.45 * pal.lamps : 1)
-            if (lit && pal.lamps > 0.2) {
-              ctx.shadowColor = css(LAMP, 0.8 * pal.lamps)
-              ctx.shadowBlur = 6
-            }
-            ctx.fillText(row[tc], x, y)
-            ctx.shadowBlur = 0
-            continue
-          }
-
-          // its reflection: the train upside down below the track, shaken by the swell and by your ripples
-          const rr = r - water - 1
-          if (rr >= 0 && rr < TRAIN_H) {
-            const src = TRAIN[TRAIN_H - 1 - rr]
-            const wobble = Math.round(Math.sin(t * 2.2 + r * 1.3) * (0.6 + rr * 0.4) + rip * 3)
-            const sc = c - tx - wobble
-            if (sc >= 0 && sc < TRAIN_W && src[sc] !== " " && Math.sin(t * 3 + c * 0.7 + r) > -0.6) {
-              const lit = isWindow(src, sc)
-              const fadeOut = 1 - rr / TRAIN_H
-              ctx.fillStyle = css(lit ? lamp : mix(pal.ink, pal.crest, 0.45), (lit ? 0.5 : 0.3) * fadeOut)
-              ctx.fillText(lit ? "=" : src[sc] === "|" ? "!" : "~", x, y)
-              continue
-            }
-          }
-
-          // the sunken track: a faint line through the water
-          if (r === water + 1 && (c - tx < 0 || c - tx >= TRAIN_W) && c % 2 === 0) {
-            ctx.fillStyle = css(mix(pal.deep, pal.ink, 0.4), 0.35)
-            ctx.fillText("_", x, y - CELL_H * 0.5)
-          }
-
-          const dx = Math.abs(x - gx)
-          let d = waveAt(c, r, rows, t) + rip * 0.55
-          if (dx < glintHalf && Math.sin(t * 5 + r * 1.7 + c * 0.9) > 0.15 - depth * 0.3) {
-            ctx.fillStyle = css(pal.glint, 0.55 + 0.45 * (1 - dx / glintHalf))
-            ctx.fillText(rip > 0.2 ? "=" : "-", x, y)
-            continue
-          }
-          d -= 0.22 // open water stays sparse so the train reads
-          const glyph = seaGlyph(d, WATER)
+          // water bends what it reflects: sample sideways by the swell and by the visitor's ripples
+          const shift = under ? Math.round(Math.sin(t * 1.7 + r * 0.85) * 0.9 + rip * 5) : 0
+          const sc = Math.min(cols - 2, Math.max(1, c + shift))
+          const i = r * cols + sc
+          const lum = L[i]
+          const density = Math.min(1, Math.max(0, ((dark ? lum : 1 - lum) - 0.04) * 1.3 + Math.abs(rip) * 0.25))
+          const glyph = cellGlyph(density, (L[i + 1] - L[i - 1]) * 1.6, (L[i + cols] - L[i - cols]) * 1.6)
           if (glyph === " ") continue
-          ctx.fillStyle = css(mix(pal.deep, pal.crest, Math.max(0, Math.min(1, d + rip))), 0.45 + d * 0.55)
+          let col: RGB = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]
+          // keep colour but make sure it reads on the page: deepen on light pages, lift on dark ones
+          col = dark ? mix(col, [255, 255, 255], 0.1) : mix(col, [20, 24, 32], 0.12)
+          ctx.fillStyle = rgb(col, 0.5 + density * 0.5)
           ctx.fillText(glyph, x, y)
         }
       }
@@ -181,9 +343,12 @@ export function Sea() {
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop)
-      if (now - last < 1000 / FPS) return
+      if (now - last < 1000 / fps) return
       last = now
+      const t1 = performance.now()
       draw(now)
+      cost = cost * 0.9 + (performance.now() - t1) * 0.1
+      fps = cost > SLOW_MS ? FPS / 2 : FPS
     }
     const start = () => {
       if (!raf && !reduced) raf = requestAnimationFrame(loop)
@@ -192,7 +357,6 @@ export function Sea() {
       cancelAnimationFrame(raf)
       raf = 0
     }
-
     const at = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect()
       return { x: e.clientX - rect.left, y: e.clientY - rect.top, t: (performance.now() - t0) / 1000 }

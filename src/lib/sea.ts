@@ -1,24 +1,11 @@
-// Pure maths for the ASCII sea in the footer (see src/components/sea.tsx).
+// Pure maths for the ASCII sea railway in the footer (see src/components/sea.tsx).
 
 export type Ripple = { x: number; y: number; born: number; amp: number }
 
 const RIPPLE_SPEED = 90 // px per second
 const RIPPLE_LIFE = 2.6 // seconds
 const RIPPLE_WIDTH = 14 // px, half-width of the travelling ring
-
-/**
- * Wave density 0..1 for a cell at column x, row y (rows counted from the horizon) at time t (s).
- * Swell grows towards the shore, so the horizon reads calm and the bottom rows churn.
- */
-export const waveAt = (x: number, y: number, rows: number, t: number): number => {
-  const depth = y / Math.max(1, rows - 1) // 0 at horizon, 1 at shore
-  const swell =
-    Math.sin(x * 0.11 - t * 1.1 + y * 0.35) * 0.5 +
-    Math.sin(x * 0.047 + t * 0.6 - y * 0.21) * 0.35 +
-    Math.sin((x + y * 3) * 0.23 - t * 1.9) * 0.15
-  const v = 0.42 + depth * 0.18 + swell * (0.08 + depth * 0.32)
-  return Math.min(1, Math.max(0, v))
-}
+export const RIPPLE_LIFETIME = RIPPLE_LIFE
 
 /** Signed contribution of one ripple at a point (px) and time (s); 0 once it has died out. */
 export const rippleAt = (r: Ripple, px: number, py: number, now: number): number => {
@@ -31,30 +18,35 @@ export const rippleAt = (r: Ripple, px: number, py: number, now: number): number
   return r.amp * ring * Math.cos(off * 0.35) * (1 - age / RIPPLE_LIFE)
 }
 
-export const RIPPLE_LIFETIME = RIPPLE_LIFE
-
-/** Glyph for a density; anything at or below 0 is open water (blank). */
+/** Glyph for a density; anything at or below 0 is blank. */
 export const seaGlyph = (d: number, ramp: string): string => {
   if (d <= 0) return ramp[0]
   return ramp[Math.min(ramp.length - 1, Math.round(d * (ramp.length - 1)))]
 }
 
-// An original little two-car train for the sea railway; "[]" are windows that light up after dusk.
-const CAR = [" ______________________ ", "|  []  []  []  []  []  |", "|______________________|"]
-const POLE = String.raw`           _/\_         `
-export const TRAIN: string[] = [
-  POLE + " " + " ".repeat(CAR[0].length),
-  CAR[0] + " " + CAR[0],
-  CAR[1] + " " + CAR[1],
-  CAR[2] + "=" + CAR[2],
-]
+/** Stroke that runs along a contour, from the brightness gradient (canvas y points down). */
+export const edgeGlyph = (gx: number, gy: number): string => {
+  const a = ((Math.atan2(gy, gx) % Math.PI) + Math.PI) % Math.PI
+  if (a < Math.PI / 8 || a >= (7 * Math.PI) / 8) return "|"
+  if (a < (3 * Math.PI) / 8) return "/"
+  if (a < (5 * Math.PI) / 8) return "-"
+  return "\\"
+}
 
-const GAP_COLS = 30 // empty water between passes
+export const RAMP = " .:+*ox%#@" // the sky's own ramp (SKY_RAMP), so sea and sky share one texture
+const EDGE_AT = 0.28
 
-/** Left column of the train at time t (s): crosses left→right at `speed` cells/s, then loops after a gap. */
-export const trainX = (t: number, cols: number, speed: number): number => {
-  const w = TRAIN[0].length
-  const period = cols + w + GAP_COLS
-  const along = (((t * speed + cols * 0.4) % period) + period) % period // starts already partway across
-  return along - w
+/** Devault-style "classic" mapping: contour strokes where the image has edges, brightness-mapped density elsewhere. */
+export const cellGlyph = (density: number, gx: number, gy: number): string => {
+  if (density > 0.12 && Math.hypot(gx, gy) > EDGE_AT) return edgeGlyph(gx, gy)
+  return seaGlyph(density < 0.06 ? 0 : density, RAMP)
+}
+
+const TRAIN_GAP = 260 // px of empty track between passes
+
+/** Left edge (px) of a train `len` px long at time t (s): crosses left→right at `speed` px/s, then loops. */
+export const trainX = (t: number, width: number, len: number, speed: number): number => {
+  const period = width + len + TRAIN_GAP
+  const along = (((t * speed + width * 0.45) % period) + period) % period // starts already partway across
+  return along - len
 }
