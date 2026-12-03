@@ -220,7 +220,7 @@ time { white-space: nowrap; }
 .footer { margin-top: 120px; color: var(--mid); container-type: inline-size; }
 /* the sea runs edge to edge under the column and rises out of the page like the sky sinks into it */
 .sea {
-  display: block; position: relative; left: 50%; width: 100vw; margin-left: -50vw; height: clamp(300px, 36vw, 470px); cursor: crosshair; touch-action: pan-y;
+  display: block; position: relative; left: 50%; width: 100vw; margin-left: -50vw; height: clamp(200px, 22vw, 280px); cursor: crosshair; touch-action: pan-y;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 86%, transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 86%, transparent);
 }
@@ -232,8 +232,32 @@ time { white-space: nowrap; }
 .to-top span { transition: transform 0.5s var(--ease); }
 .to-top:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .to-top:hover span { transform: translateY(-3px); }
-.footbar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 18px 0 8px; border-top: 1px solid var(--line); color: var(--faint); }
-.wishes { color: var(--mid); }
+/* a faint keyboard that echoes your keys; marked keys are shortcuts and can be clicked */
+.keyboard { display: flex; flex-direction: column; align-items: center; gap: 5px; margin: 8px 0 28px; color: var(--faint); user-select: none; }
+.krow { display: flex; gap: 5px; }
+.key {
+  min-width: 26px; height: 24px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 5px; font: inherit; color: inherit;
+  background: none; border: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent);
+  transition: color 0.5s var(--ease), background 0.5s var(--ease), box-shadow 0.5s var(--ease), transform 0.5s var(--ease);
+}
+.key[data-wide] { padding: 0 10px; }
+.krow:last-child .key { min-width: 220px; }
+.key.cmd { color: var(--fg); cursor: pointer; box-shadow: inset 0 0 0 1px var(--mid); }
+.key.cmd:hover { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); transform: translateY(-1px); }
+.key[data-hit] { color: var(--bg); background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); transform: translateY(1px) scale(0.96); transition-duration: 0.06s; }
+
+/* vim-style status line */
+.statusline { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--mid); white-space: nowrap; overflow: hidden; }
+.statusline .mode { padding: 1px 8px; color: var(--bg); background: var(--fg); letter-spacing: 0.04em; transition: background 0.3s var(--ease); }
+.statusline .mode[data-mode="INSERT"] { background: var(--accent); }
+.statusline .mode[data-mode="VISUAL"] { background: #c2410c; }
+.statusline .path { color: var(--fg); overflow: hidden; text-overflow: ellipsis; }
+.statusline .echo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--faint); animation: echo-in 0.4s var(--ease); }
+@keyframes echo-in { from { opacity: 0; transform: translateY(4px); } }
+.statusline .right { display: flex; gap: 14px; }
+.statusline .ruler { min-width: 3ch; text-align: right; color: var(--fg); }
+.copyright { color: var(--faint); padding: 14px 0 8px; }
+@media (max-width: 560px) { .statusline .echo { display: none; } }
 
 /* ── Blog prose ── */
 .prose { font-size: 17px; line-height: 1.75; max-width: 66ch; color: var(--fg); }
@@ -263,7 +287,8 @@ time { white-space: nowrap; }
 .shiki { background-color: transparent !important; }
 
 @media (max-width: 560px) {
-  .sea { height: 300px; }
+  .sea { height: 190px; }
+  .keyboard { display: none; }
   .section { grid-template-columns: 1fr; }
   .section > .label { padding: 0 0 8px; }
   .signoff { flex-direction: column; align-items: flex-start; }

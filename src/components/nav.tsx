@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect } from "react"
 import { useCommandPalette } from "./command-palette"
 import { useSkyPhase } from "./sky"
+import { Scramble } from "./ui/scramble"
 
 const links = [
   { href: "/", key: "h", label: "home" },
@@ -38,7 +39,7 @@ export function Nav() {
       <div className="nav-links">
         {links.filter((l) => !l.hidden).map((l) => (
           <Link key={l.href} href={l.href} className="ul" aria-current={active(l.href) ? "page" : undefined}>
-            {l.label}
+            <Scramble text={l.label} />
           </Link>
         ))}
       </div>

@@ -1,10 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { PHASE_LABEL } from "@/lib/sky-phase"
-import { useSkyPhase } from "./sky"
-import { Clock } from "./ui/clock"
 import { Sea } from "./sea"
+import { Keyboard } from "./keyboard"
+import { StatusLine } from "./status-line"
 
 const links = [
   { title: "email", href: "mailto:sudhanshubharti.dev@gmail.com" },
@@ -14,16 +12,6 @@ const links = [
 ]
 
 export function Footer() {
-  const [phase] = useSkyPhase()
-  const [wishes, setWishes] = useState<number | null>(null)
-
-  useEffect(() => {
-    setWishes(Number(localStorage.getItem("wishes") ?? 0))
-    const onWish = (e: Event) => setWishes((e as CustomEvent<number>).detail)
-    addEventListener("wish", onWish)
-    return () => removeEventListener("wish", onWish)
-  }, [])
-
   const toTop = () =>
     scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
 
@@ -47,21 +35,9 @@ export function Footer() {
       </div>
 
       <Sea />
-
-      <div className="footbar mono">
-        <span>
-          © {new Date().getFullYear()} sudhanshu bharti · <Clock /> ist{phase ? ` · ${PHASE_LABEL[phase]}` : ""}
-        </span>
-        <span className="wishes">
-          {wishes === null
-            ? null
-            : wishes > 0
-              ? `✦ ${wishes} wish${wishes === 1 ? "" : "es"} made here`
-              : phase === "dark"
-                ? "✦ catch a shooting star up there"
-                : "✦ come back after dark for shooting stars"}
-        </span>
-      </div>
+      <Keyboard />
+      <StatusLine />
+      <p className="copyright mono">© {new Date().getFullYear()} sudhanshu bharti</p>
     </footer>
   )
 }

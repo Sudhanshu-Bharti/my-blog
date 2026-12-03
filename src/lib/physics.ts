@@ -1,14 +1,4 @@
-// Physics and fine-detail helpers for the footer sea (see src/components/sea.tsx).
-
-// Unicode braille bit for each sample of a 2-wide × 4-tall block, listed row by row: (0,0) (1,0) (0,1) (1,1) …
-const BRAILLE_BITS = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80]
-
-/** Braille character whose dots are the truthy entries of a 2×4 block (row-major, 8 entries). */
-export const braille = (dots: ArrayLike<number>): string => {
-  let bits = 0
-  for (let i = 0; i < 8; i++) if (dots[i]) bits |= BRAILLE_BITS[i]
-  return String.fromCharCode(0x2800 + bits)
-}
+// Ripple-tank physics for the footer sea (see src/components/sea.tsx).
 
 /**
  * Ripple-tank water: a height field stepped with the discrete 2D wave equation
@@ -57,13 +47,4 @@ export class Waves {
   slope(x: number, y: number): number {
     return (this.at(x + 1, y) - this.at(x - 1, y)) / 2
   }
-}
-
-export type Floater = { x: number; v: number }
-
-/** Something light floating on the water: slides down the local slope, with drag. Units: cells and seconds. */
-export const floatStep = (f: Floater, slope: number, dt: number) => {
-  f.v += -slope * 60 * dt
-  f.v *= Math.pow(0.12, dt) // drag
-  f.x += f.v * dt
 }
