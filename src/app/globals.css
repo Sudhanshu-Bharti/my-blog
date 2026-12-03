@@ -218,17 +218,12 @@ time { white-space: nowrap; }
 
 /* ── Footer ── */
 .footer { margin-top: 120px; color: var(--mid); container-type: inline-size; }
-/* the skyline sits on the page like a horizon; 95 columns always fit the column width */
-.skyline {
-  margin: 0 0 40px; font-family: var(--font-geist-mono), ui-monospace, monospace; line-height: 1.08; white-space: pre; overflow: hidden;
-  font-size: min(13px, calc(100cqw / 95 / 0.62)); color: var(--faint); /* 95 columns, Geist Mono advance ≈ 0.6em */ user-select: none; transition: color 1.2s var(--ease);
+/* the sea runs edge to edge under the column and rises out of the page like the sky sinks into it */
+.sea {
+  display: block; position: relative; left: 50%; width: 100vw; margin-left: -50vw; height: clamp(200px, 30vw, 340px); cursor: crosshair; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 38%, #000 82%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 38%, #000 82%, transparent);
 }
-.skyline i { font-style: normal; transition: color 1.2s var(--ease), text-shadow 1.2s var(--ease); }
-.skyline:hover i { color: var(--accent); }
-[data-sky="sunset"] .skyline i { color: #e8833a; }
-[data-sky="dark"] .skyline { color: var(--faint); }
-[data-sky="dark"] .skyline i { color: #ffd27a; text-shadow: 0 0 6px rgb(255 180 70 / 0.8); animation: lamp 2.4s ease-in-out infinite alternate; animation-delay: var(--d); }
-@keyframes lamp { from { opacity: 1; } to { opacity: 0.35; } }
 .signoff { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-bottom: 32px; }
 .sign { font-size: clamp(24px, 4vw, 30px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.15; color: var(--fg); }
 .sign-sub { margin-top: 6px; color: var(--mid); }

@@ -158,17 +158,17 @@ function ShootingStars() {
 
 // ── Sun / moon, drawn as the sky's own glyphs on the sky's own cell grid ──────────────────────
 
-type RGB = [number, number, number]
+export type RGB = [number, number, number]
 type OrbLook = { x: number; y: number; r: number; stops: [RGB, RGB, RGB]; moon: number }
 
-const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB
+export const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB
 // x is a fraction of the sky width; y and r are css px. Values carried over from the old CSS orb.
-const ORB: Record<SkyPhase, Omit<OrbLook, "x"> & { fx: number }> = {
+export const ORB: Record<SkyPhase, Omit<OrbLook, "x"> & { fx: number }> = {
   light: { fx: 0.72, y: 110, r: 46, stops: [hex("#fff6cf"), hex("#ffe08a"), hex("#ffc95c")], moon: 0 },
   sunset: { fx: 0.16, y: 274, r: 62, stops: [hex("#ffe0b0"), hex("#ff9d5c"), hex("#e8603c")], moon: 0 },
   dark: { fx: 0.84, y: 110, r: 36, stops: [hex("#fdfdf6"), hex("#e4e6da"), hex("#c3c7ba")], moon: 1 },
 }
-const ENGINE_FONT = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" // = FONT in vendor engine.ts
+export const ENGINE_FONT = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" // = FONT in vendor engine.ts
 const MOVE_MS = 1200
 const LIFT = 120
 

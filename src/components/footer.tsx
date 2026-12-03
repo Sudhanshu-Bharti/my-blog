@@ -1,10 +1,10 @@
 "use client"
 
-import { useEffect, useState, type CSSProperties } from "react"
-import { SKYLINE } from "@/lib/skyline"
+import { useEffect, useState } from "react"
 import { PHASE_LABEL } from "@/lib/sky-phase"
 import { useSkyPhase } from "./sky"
 import { Clock } from "./ui/clock"
+import { Sea } from "./sea"
 
 const links = [
   { title: "email", href: "mailto:sudhanshubharti.dev@gmail.com" },
@@ -12,23 +12,6 @@ const links = [
   { title: "github", href: "https://github.com/sudhanshu-bharti" },
   { title: "linkedin", href: "https://www.linkedin.com/in/sudhanshu-bharti-877889261" },
 ]
-
-// Every "*" in the skyline becomes a lamp; delays come from its index so server and client render the same.
-let lamp = 0
-const skyline = SKYLINE.split("\n").map((line, r) => (
-  <span key={r}>
-    {line.split(/(\*)/).map((part, k) =>
-      part === "*" ? (
-        <i key={k} style={{ "--d": `${((lamp++ * 0.618) % 1) * 4}s` } as CSSProperties}>
-          *
-        </i>
-      ) : (
-        part
-      ),
-    )}
-    {"\n"}
-  </span>
-))
 
 export function Footer() {
   const [phase] = useSkyPhase()
@@ -46,14 +29,10 @@ export function Footer() {
 
   return (
     <footer className="footer">
-      <pre className="skyline" aria-hidden="true">
-        {skyline}
-      </pre>
-
       <div className="signoff">
         <div>
           <p className="sign">thanks for looking up.</p>
-          <p className="sign-sub">made in new delhi, under whatever sky is overhead.</p>
+          <p className="sign-sub">stir the water on your way out.</p>
           <nav className="foot-links" aria-label="Elsewhere">
             {links.map((l) => (
               <a key={l.title} className="ul" href={l.href} target="_blank" rel="noopener noreferrer">
@@ -67,9 +46,11 @@ export function Footer() {
         </button>
       </div>
 
+      <Sea />
+
       <div className="footbar mono">
         <span>
-          © {new Date().getFullYear()} sudhanshu bharti · new delhi · <Clock /> ist{phase ? ` · ${PHASE_LABEL[phase]}` : ""}
+          © {new Date().getFullYear()} sudhanshu bharti · <Clock /> ist{phase ? ` · ${PHASE_LABEL[phase]}` : ""}
         </span>
         <span className="wishes">
           {wishes === null
