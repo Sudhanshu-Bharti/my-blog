@@ -5,6 +5,7 @@ import { adjacent, readingTime } from "@/lib/post-dates"
 import { ReadingProgress } from "@/components/ui/reading-progress"
 import Link from "next/link"
 import { Page } from "@/components/ui/page"
+import { PostTitle } from "@/components/ui/post-title"
 import { Reveal } from "@/components/ui/reveal"
 import fs from "fs"
 import path from "path"
@@ -74,9 +75,10 @@ export default async function Post({ params }: PageProps) {
         <Reveal as="p" i={1} className="mono" style={{ color: "var(--faint)", marginBottom: 10 }}>
           {formatDate(post.metadata.date)} · {readingTime(post.content)} read
         </Reveal>
-        <Reveal as="h1" i={2} className="page-title" style={{ marginBottom: 12 }}>
-          {post.metadata.title}
-        </Reveal>
+        {/* not a Reveal: it must be visible at once for the title to glide in from the list */}
+        <PostTitle slug={slug}>
+          <h1 className="page-title" style={{ marginBottom: 12 }}>{post.metadata.title}</h1>
+        </PostTitle>
         {post.metadata.description && (
           <Reveal as="p" i={3} style={{ color: "var(--mid)", fontSize: 18, marginBottom: 48, maxWidth: "52ch" }}>
             {post.metadata.description}

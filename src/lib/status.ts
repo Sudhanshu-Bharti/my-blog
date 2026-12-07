@@ -13,5 +13,6 @@ export const SHORTCUTS: Record<string, string> = {
   p: "projects",
   u: "uses",
   t: "change the sky",
+  m: "sound on or off",
   "/": "search posts",
 }

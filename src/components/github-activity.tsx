@@ -1,17 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-
-type ContributionDay = {
-  date: string
-  count: number
-  level: 0 | 1 | 2 | 3 | 4
-}
-
-type ContributionResponse = {
-  contributions: ContributionDay[]
-  total: Record<string, number>
-}
+import { getContributions, type ContributionDay } from "@/lib/contributions"
 
 type FormattedContributionData = {
   weeks: ContributionDay[][]
@@ -29,41 +19,7 @@ export function GitHubActivity({ username = "sudhanshu-bharti" }) {
       setLoading(true)
       setError(false)
       try {
-        const currentYear = new Date().getFullYear()
-        const previousYear = currentYear - 1
-
-        const [currentYearResponse, previousYearResponse] = await Promise.all([
-          fetch(
-            `https://github-contributions-api.jogruber.de/v4/${username}?y=${currentYear}`,
-            {
-              method: "GET",
-              headers: { "Content-Type": "application/json" },
-            }
-          ),
-          fetch(
-            `https://github-contributions-api.jogruber.de/v4/${username}?y=${previousYear}`,
-            {
-              method: "GET",
-              headers: { "Content-Type": "application/json" },
-            }
-          ),
-        ])
-
-        if (!currentYearResponse.ok || !previousYearResponse.ok) {
-          throw new Error("Failed to fetch data")
-        }
-
-        const [currentYearData, previousYearData] = await Promise.all([
-          currentYearResponse.json(),
-          previousYearResponse.json(),
-        ])
-
-        const allContributions = [
-          ...previousYearData.contributions,
-          ...currentYearData.contributions,
-        ].sort(
-          (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-        )
+        const allContributions = await getContributions(username)
 
         const today = new Date()
         const startDate = new Date(today)
@@ -176,7 +132,7 @@ export function GitHubActivity({ username = "sudhanshu-bharti" }) {
         )}
       </div>
       <p className="mono" style={{ color: "var(--mid)", marginTop: 8 }}>
-        {data.totalContributions.toLocaleString("en-US")} contributions in the last year
+        {data.totalContributions.toLocaleString("en-US")} contributions in the last year. at night, they are the stars up top
       </p>
     </a>
   )

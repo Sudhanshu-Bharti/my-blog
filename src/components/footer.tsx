@@ -16,7 +16,7 @@ export function Footer() {
     scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
 
   return (
-    <footer className="footer">
+    <footer className="footer" id="sea">
       <div className="signoff">
         <div>
           <p className="sign">thanks for looking up.</p>

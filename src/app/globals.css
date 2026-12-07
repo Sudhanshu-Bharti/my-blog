@@ -12,6 +12,7 @@
   --line: #d3e1eb;
   --hover: rgba(10, 80, 140, 0.05);
   --accent: #0a63c2;
+  --orb: #f5b52e;
   --scene: url("/ascii-sky/sky-light.webp") center;
   --pane: #f8fcff;
   color-scheme: light;
@@ -24,6 +25,7 @@
   --line: #3b2c4c;
   --hover: rgba(255, 180, 140, 0.06);
   --accent: #ffab78;
+  --orb: #ff9d5c;
   --scene: linear-gradient(#4a2f8f, #b0477f 55%, #f0884f);
   --pane: #2c1c3d;
   color-scheme: dark;
@@ -36,6 +38,7 @@
   --line: #1d273b;
   --hover: rgba(160, 190, 255, 0.05);
   --accent: #a9c8ff;
+  --orb: #f0f2e4;
   --scene: url("/ascii-sky/sky-dark.webp") center;
   --pane: #0c1430;
   color-scheme: dark;
@@ -88,6 +91,25 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .grab { position: absolute; left: -64px; top: -64px; width: 128px; height: 128px; border-radius: 50%; pointer-events: auto; cursor: grab; touch-action: none; }
 .grab:active { cursor: grabbing; }
 
+.sky .sky-life { opacity: 1; pointer-events: none; animation: fade 1.6s var(--ease); }
+
+/* A year of GitHub, as stars */
+.commit-stars { position: absolute; inset: 76px 24px auto; height: calc(var(--sky-hero) - 190px); animation: fade 1.6s var(--ease); }
+.commit-stars svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.commit-stars line { stroke: var(--accent); stroke-opacity: 0.4; vector-effect: non-scaling-stroke; }
+.commit-stars span { position: absolute; width: 22px; height: 22px; margin: -11px; display: grid; place-items: center; pointer-events: auto; cursor: default; color: var(--orb); font-size: 13px; line-height: 1; opacity: 0.75; }
+.commit-stars span[data-level="2"] { font-size: 16px; opacity: 0.9; }
+.commit-stars span[data-level="3"] { font-size: 20px; opacity: 1; }
+.commit-stars span[data-level="4"] { font-size: 25px; opacity: 1; }
+.commit-stars span:hover { opacity: 1; color: var(--fg); z-index: 1; }
+.commit-stars span::after {
+  content: attr(data-tip); position: absolute; top: 24px; left: 50%; translate: -50% 0; padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+  font-size: 13px; line-height: 1.6; color: var(--fg); background: var(--pane); opacity: 0; pointer-events: none; transition: opacity 0.2s var(--ease);
+}
+.commit-stars span[data-side="right"]::after { left: 0; translate: none; }
+.commit-stars span[data-side="left"]::after { left: auto; right: 0; translate: none; }
+.commit-stars span:hover::after { opacity: 1; }
+
 /* Shooting stars (night only): a bright head with a fading tail; catch one to make a wish */
 .shoot {
   position: absolute; width: var(--len); height: 2px; padding: 10px 0; margin: -10px 0; border: 0; cursor: crosshair;
@@ -121,7 +143,38 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 }
 .nav a[aria-current="page"] { color: var(--fg); }
 .palette-key { color: var(--mid); cursor: pointer; border: 0; }
-.palette-key:hover { color: var(--fg); }
+.palette-key:hover, .palette-key[aria-pressed="true"] { color: var(--fg); }
+.nav-tools { display: flex; gap: 32px; align-items: center; }
+.nav-tools .palette-key { align-items: center; gap: 8px; }
+
+/* ── The descent: a margin map from the sky to the sea, on wide screens ── */
+.descent { display: none; }
+@media (min-width: 1280px) {
+  .descent {
+    position: fixed; z-index: 1; left: 32px; top: 50%; translate: 0 -50%; height: 264px; display: flex; flex-direction: column; justify-content: space-between;
+    padding-left: 24px; font-size: 14px; color: var(--faint); opacity: 0; visibility: hidden; transition: opacity 0.5s var(--ease), visibility 0.5s;
+  }
+  .descent[data-shown] { opacity: 1; visibility: visible; }
+  .descent::before { content: ""; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 1px; background: var(--line); }
+  .descent-orb { position: absolute; left: 0; top: 6px; width: 13px; height: 13px; border-radius: 50%; background: var(--orb); transform: translateY(calc(var(--p, 0) * 240px)); }
+  .descent a { line-height: 24px; opacity: 0; transition: opacity 0.3s var(--ease), color 0.2s var(--ease); }
+  .descent:hover a, .descent:focus-within a, .descent a[aria-current] { opacity: 1; }
+  .descent a:hover, .descent a[aria-current] { color: var(--fg); }
+}
+.section { scroll-margin-top: 32px; }
+
+/* ── Page changes: the sky and nav hold still, the page fades, a post's title glides ── */
+.sky { view-transition-name: sky; }
+.nav { view-transition-name: nav; }
+::view-transition-group(sky), ::view-transition-group(nav) { animation: none; }
+::view-transition-old(sky), ::view-transition-old(nav) { display: none; }
+::view-transition-new(sky), ::view-transition-new(nav) { animation: none; }
+::view-transition-group(nav) { z-index: 100; }
+::view-transition-old(.page-out) { animation: fade 0.16s ease-in reverse both; }
+::view-transition-new(.page-in) { animation: fade 0.3s var(--ease) 0.1s both; }
+::view-transition-group(.text-morph) { animation-duration: 0.5s; animation-timing-function: var(--ease); z-index: 10; }
+::view-transition-old(.text-morph) { display: none; }
+::view-transition-new(.text-morph) { animation: none; object-fit: none; object-position: left top; }
 
 .caption { display: inline-flex; align-items: center; gap: 10px; color: var(--mid); margin-bottom: 40px; cursor: pointer; user-select: none; border: 0; text-align: left; }
 .caption .swap { display: inline-grid; overflow: hidden; height: 1.6em; vertical-align: bottom; }
@@ -255,12 +308,19 @@ time { white-space: nowrap; }
 
 /* ── Footer ── */
 .footer { margin-top: 120px; color: var(--mid); container-type: inline-size; }
-/* the sea runs edge to edge under the column and rises out of the page like the sky sinks into it */
+/* the header's sky again, down at the horizon, over the sea that reflects it; both fade into the page like the sky does */
 .sea {
-  display: block; position: relative; left: 50%; width: 100vw; margin-left: -50vw; height: clamp(220px, 26vw, 340px); cursor: crosshair; touch-action: pan-y;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 86%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 86%, transparent);
+  display: block; position: relative; left: 50%; width: 100vw; margin-left: -50vw; height: clamp(360px, 34vw, 500px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
 }
+.sea-sky {
+  position: absolute; inset: 0 0 auto; height: var(--horizon); overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 75%);
+  mask-image: linear-gradient(to bottom, transparent, #000 75%);
+}
+.sea-sky canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: 692.25px; display: block; }
+.sea-water { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: pan-y; }
 .signoff { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-bottom: 32px; }
 .sign { font-family: var(--display); font-size: clamp(40px, 6vw, 60px); letter-spacing: -0.025em; line-height: 1; color: var(--fg); }
 .sign-sub { margin-top: 6px; color: var(--mid); }
@@ -324,7 +384,7 @@ html:not([data-sky="light"]) .shiki, html:not([data-sky="light"]) .shiki span { 
 .shiki { background-color: transparent !important; }
 
 @media (max-width: 640px) {
-  .sea { height: 190px; }
+  .sea { height: 320px; }
   .keyboard { display: none; }
   .section { grid-template-columns: minmax(0, 1fr); margin-bottom: 80px; }
   .section > .label { padding: 0 0 12px; position: static; }
@@ -335,19 +395,20 @@ html:not([data-sky="light"]) .shiki, html:not([data-sky="light"]) .shiki span { 
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
   .rv.rv, .split .ch { opacity: 1; transform: none; filter: none; }
   .contrib > i { opacity: var(--o); }
 }
 
-/* ── Spotify ── */
-.spotify { display: flex; gap: 12px; align-items: center; }
-.spotify img { border-radius: 4px; box-shadow: 0 0 0 1px var(--line); transition: transform 0.5s var(--ease), opacity 0.5s var(--ease); }
-.spotify img[data-dim] { opacity: 0.6; }
-.spotify:hover img { transform: rotate(-3deg) scale(1.06); opacity: 1; }
-.spotify .t { font-weight: 500; display: inline; }
-.spotify > span > span { display: inline; }
-.spotify > span > span.mono { display: flex; }
+/* ── Now playing ── */
+.now-playing { display: flex; gap: 12px; align-items: center; }
+.now-playing img { border-radius: 4px; box-shadow: 0 0 0 1px var(--line); transition: transform 0.5s var(--ease), opacity 0.5s var(--ease); }
+.now-playing img[data-dim] { opacity: 0.6; }
+.now-playing:hover img { transform: rotate(-3deg) scale(1.06); opacity: 1; }
+.now-playing .t { font-weight: 500; display: inline; }
+.now-playing > span > span { display: inline; }
+.now-playing > span > span.mono { display: flex; }
 .eq { display: inline-flex; gap: 1.5px; align-items: flex-end; height: 9px; }
 .eq i { width: 2px; height: 100%; background: var(--accent); transform-origin: bottom; animation: eq 1s var(--ease) infinite alternate; }
 .eq i:nth-child(2) { animation-delay: -0.4s; }

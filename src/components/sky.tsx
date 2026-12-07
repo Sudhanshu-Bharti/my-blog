@@ -8,6 +8,8 @@ import { layoutGrid } from "@/vendor/ascii-sky/shade"
 import { istDigits, PHASES, phaseForHour, type SkyPhase } from "@/lib/sky-phase"
 import { moonLit, moonPhase, orbAt } from "@/lib/almanac"
 import { arcPoint, easeOut, orbCell } from "@/lib/orb"
+import { CommitStars } from "./commit-stars"
+import { SkyLife } from "./sky-life"
 
 type SkyState = [phase: SkyPhase | null, cycle: () => void, set: (phase: SkyPhase) => void]
 
@@ -100,6 +102,8 @@ export function Sky() {
     <div className="sky" aria-hidden="true">
       <div className="sky-frame" ref={frameRef}>
         <canvas ref={canvasRef} />
+        {phase === "dark" && <CommitStars username="sudhanshu-bharti" />}
+        <SkyLife phase={phase} />
         <SkyOrb phase={phase} setPhase={setPhase} />
       </div>
       {phase === "dark" && <ShootingStars />}
@@ -185,8 +189,8 @@ const lookFor = (phase: SkyPhase, width: number): OrbLook => {
   return { ...ORB[phase], x: fx * width, y: low - Math.max(0.12, alt) * (low - ZENITH) }
 }
 const mixN = (a: number, b: number, p: number) => a + (b - a) * p
-const mixRGB = (a: RGB, b: RGB, p: number): RGB => [mixN(a[0], b[0], p), mixN(a[1], b[1], p), mixN(a[2], b[2], p)]
-const cellHash = (c: number, r: number) => {
+export const mixRGB = (a: RGB, b: RGB, p: number): RGB => [mixN(a[0], b[0], p), mixN(a[1], b[1], p), mixN(a[2], b[2], p)]
+export const cellHash = (c: number, r: number) => {
   const v = Math.sin(c * 12.9898 + r * 78.233) * 43758.5453
   return v - Math.floor(v)
 }

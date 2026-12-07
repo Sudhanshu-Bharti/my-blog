@@ -3,7 +3,7 @@ import { Reveal } from "./reveal"
 
 export function Section({ label, className = "", wide, children }: { label: string; className?: string; wide?: boolean; children: ReactNode }) {
   return (
-    <section className={`section ${className}`} data-wide={wide || undefined}>
+    <section id={label} className={`section ${className}`} data-wide={wide || undefined}>
       <Reveal as="h2" className="label">{label}</Reveal>
       <div>{children}</div>
     </section>

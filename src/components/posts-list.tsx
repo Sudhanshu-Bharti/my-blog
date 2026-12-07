@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { groupByYear, shortDate } from "@/lib/post-dates"
 import { Row, RowList } from "./ui/row-list"
+import { PostTitle } from "./ui/post-title"
 import { Reveal } from "./ui/reveal"
 
 export type PostSummary = { slug: string; read: string; metadata: { title: string; description: string; date: string } }
@@ -73,7 +74,7 @@ export function PostsList({ posts }: { posts: PostSummary[] }) {
                   i={idx + 2}
                   selected={!!q && idx === selected}
                   href={`/blog/${post.slug}`}
-                  title={post.metadata.title || "untitled"}
+                  title={<PostTitle slug={post.slug}><span>{post.metadata.title || "untitled"}</span></PostTitle>}
                   desc={post.metadata.description}
                   year={
                     <>

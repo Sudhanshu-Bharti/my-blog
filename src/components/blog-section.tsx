@@ -3,6 +3,7 @@ import { getPosts } from "@/lib/blog"
 import { byDateDesc, readingTime, shortDate } from "@/lib/post-dates"
 import { Section } from "./ui/section"
 import { Row, RowList } from "./ui/row-list"
+import { PostTitle } from "./ui/post-title"
 import { Reveal } from "./ui/reveal"
 
 const posts = getPosts().sort(byDateDesc).slice(0, 4)
@@ -16,7 +17,7 @@ export function BlogSection() {
             key={post.slug}
             i={i + 1}
             href={`/blog/${post.slug}`}
-            title={post.metadata?.title || "untitled"}
+            title={<PostTitle slug={post.slug}><span>{post.metadata?.title || "untitled"}</span></PostTitle>}
             desc={post.metadata?.description}
             year={`${shortDate(post.metadata?.date)} · ${readingTime(post.content)}`}
           />

@@ -1,4 +1,5 @@
-import { SpotifyPlayer } from "./spotify-player"
+import { LISTENBRAINZ_USER } from "@/lib/now-playing"
+import { NowPlaying } from "./now-playing"
 import { GitHubActivity } from "./github-activity"
 import { skillCategories } from "@/lib/skills"
 import { Section } from "./ui/section"
@@ -29,10 +30,12 @@ export function AboutMe() {
           </p>
         </Reveal>
 
-        <Reveal i={4}>
-          <h3>now playing</h3>
-          <SpotifyPlayer />
-        </Reveal>
+        {LISTENBRAINZ_USER && (
+          <Reveal i={4}>
+            <h3>now playing</h3>
+            <NowPlaying />
+          </Reveal>
+        )}
 
         <Reveal i={5} className="stack">
           <h3>stack</h3>
