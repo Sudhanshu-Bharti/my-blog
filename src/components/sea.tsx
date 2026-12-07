@@ -1,19 +1,19 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { contourGlyph } from "@/lib/sea"
+import { swellGlyph } from "@/lib/sea"
 import { Waves } from "@/lib/physics"
 import type { SkyPhase } from "@/lib/sky-phase"
-import { ENGINE_FONT, ORB, useSkyPhase, type RGB } from "./sky"
+import { ENGINE_FONT, ORB, orbNow, useSkyPhase, type RGB } from "./sky"
 
 /*
- * The footer sea, drawn like an instrument: a perspective swell rendered only as contour strokes in the page's
- * ink, on a transparent ground, so it reads in every sky phase. A ripple-tank simulation sits on top — drag to
- * cut a wake, click to drop a stone — and the sun or moon lays its glint down the middle.
+ * The footer sea, drawn like an instrument: a perspective swell rendered only as line strokes in the page's
+ * accent, on a transparent ground, so it reads in every sky phase. A ripple-tank simulation sits on top — drag to
+ * cut a wake, click to drop a stone — and the sun or moon lays its glint under wherever it stands.
  */
 
 const cellFor = (width: number) => (width < 640 ? { w: 5, h: 8 } : { w: 6, h: 9.75 })
-const STEP = 0.32 // depth between swell lines
+const LINES = 24 // swell lines from horizon to shore
 const FPS = 30
 const GRAVITY = 520
 
@@ -34,7 +34,6 @@ export function Sea() {
     if (!canvas || !ctx) return
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
     let cols = 0, rows = 0, dpr = 1, W = 0, H = 0, CW = 6, CH = 9.75
-    let V = new Float32Array(0)
     let waves = new Waves(1, 1)
     const spray: Drop[] = []
     let raf = 0, last = 0, lastT = 0, idle = 0
@@ -52,7 +51,6 @@ export function Sea() {
       canvas.height = Math.round(H * dpr)
       cols = Math.ceil(W / CW)
       rows = Math.ceil(H / CH)
-      V = new Float32Array(cols * rows)
       waves = new Waves(cols, rows, 0.982)
       draw(performance.now())
     }
@@ -82,53 +80,45 @@ export function Sea() {
         waves.step()
       }
 
-      // the field: a perspective swell (far rows compress towards the horizon) plus the ripples
-      for (let r = 0; r < rows; r++) {
-        const near = (r + 0.5) / rows
-        const z = 1 / (0.08 + 0.92 * near) // depth: large at the horizon (top), 1 at the shore
-        for (let c = 0; c < cols; c++) {
-          const X = ((c - cols / 2) / cols) * z * 5
-          // mostly depth, so the isolines run parallel to the horizon like a wireframe swell; the sines make them roll
-          const swell = 0.22 * Math.sin(X * 0.9 + z * 1.3 - t * 0.8) + 0.09 * Math.sin(X * 2.3 - t * 1.3 + z * 2.1)
-          V[r * cols + c] = z + swell * (0.4 + 0.6 * near) + waves.h[r * cols + c] * 0.5
-        }
-      }
-
       const css = getComputedStyle(document.documentElement)
       const ink = css.getPropertyValue("--mid").trim() || "#777"
       const accent = css.getPropertyValue("--accent").trim() || "#2563eb"
       const p = phaseRef.current
-      const glint = ORB[p].stops[p === "dark" ? 0 : 1]
-      const gx = ORB[p].fx * W
+      const glint = rgb(ORB[p].stops[p === "dark" ? 0 : p === "sunset" ? 1 : 2])
+      const gx = orbNow.fx * W
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, W, H)
-      ctx.font = `${CH * 0.92}px ${ENGINE_FONT}`
+      ctx.font = `bold ${CH}px ${ENGINE_FONT}`
       ctx.textAlign = "center"
       ctx.textBaseline = "middle"
-      for (let r = 1; r < rows - 1; r++) {
-        const near = r / rows
-        const y = r * CH + CH / 2
-        const glintHalf = 8 + near * 90
-        for (let c = 1; c < cols - 1; c++) {
-          const i = r * cols + c
-          const g = contourGlyph(V[i], STEP, V[i + 1] - V[i - 1], V[i + cols] - V[i - cols])
+      // swell lines, packed at the horizon and opening towards the shore; glyphs sit at fractional heights so each
+      // line is one unbroken curve, bright on its crests
+      for (let k = 0; k < LINES; k++) {
+        const d = k / (LINES - 1)
+        const z = 1 / (0.22 + 0.78 * d)
+        const base = H * (0.06 + 0.88 * Math.pow(d, 1.45))
+        const amp = 1.5 + 11 * d
+        const row = Math.min(rows - 1, Math.round(base / CH))
+        let prev = NaN
+        for (let c = 0; c < cols; c++) {
           const x = c * CW + CW / 2
+          const X = ((x - W / 2) / 240) * z
+          const swell = Math.sin(X * 1.1 + k * 0.42 - t * 0.7) * 0.65 + Math.sin(X * 2.7 - k * 0.9 - t * 1.2) * 0.35
+          const rip = waves.h[row * cols + c]
+          const y = base - swell * amp + rip * (4 + 12 * d)
+          const g = swellGlyph(Number.isNaN(prev) ? 0 : y - prev, CW)
+          prev = y
+          const half = 14 + d * 110
           const dx = Math.abs(x - gx)
-          const lit = dx < glintHalf && Math.sin(t * 4 + r * 1.9 + c * 0.7) > 0.2 - near * 0.4
-          if (g === " " && !lit) continue
-          const rip = Math.abs(waves.h[i])
-          if (lit) {
-            ctx.fillStyle = rgb(glint, (0.35 + 0.65 * (1 - dx / glintHalf)) * (0.5 + near * 0.5))
-            ctx.fillText(g === " " ? "-" : g, x, y)
-          } else {
-            ctx.globalAlpha = Math.min(1, (0.18 + near * 0.82) * (rip > 0.08 ? 1.4 : 1))
-            ctx.fillStyle = rip > 0.08 ? accent : ink
-            ctx.fillText(g, x, y)
-            ctx.globalAlpha = 1
-          }
+          const lit = dx < half && Math.sin(t * 3 + k * 1.9 + c * 0.35) > dx / half - 0.5
+          const stirred = Math.abs(rip) > 0.08
+          ctx.globalAlpha = lit ? 1 : Math.min(1, (0.16 + 0.25 * (swell + 1)) * (0.5 + 0.7 * d) * (stirred ? 2 : 1))
+          ctx.fillStyle = lit ? glint : accent
+          ctx.fillText(g, x, y)
         }
       }
+      ctx.globalAlpha = 1
 
       // spray
       ctx.fillStyle = accent
@@ -138,7 +128,7 @@ export function Sea() {
       if (pointer && !reduced) {
         const pc = Math.min(cols - 1, Math.max(0, Math.round(pointer.x / CW)))
         const pr = Math.min(rows - 1, Math.max(0, Math.round(pointer.y / CH)))
-        const h = V[pr * cols + pc]
+        const h = -waves.h[pr * cols + pc]
         const right = pointer.x > W - 180
         ctx.fillStyle = accent
         ctx.fillText("+", pointer.x, pointer.y)

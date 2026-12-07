@@ -61,7 +61,7 @@ export function PostsList({ posts }: { posts: PostSummary[] }) {
       </Reveal>
       {groups.map((g) => (
         <section key={g.year} className="year-group">
-          <Reveal as="h2" className="year mono" aria-label={g.year ? `Posts from ${g.year}` : "Undated posts"}>
+          <Reveal as="h2" className="year" aria-label={g.year ? `Posts from ${g.year}` : "Undated posts"}>
             {g.year || "—"}
           </Reveal>
           <RowList>

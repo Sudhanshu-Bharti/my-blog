@@ -35,7 +35,7 @@ export function Nav() {
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href))
 
   return (
-    <nav className="nav mono">
+    <nav className="nav">
       <div className="nav-links">
         {links.filter((l) => !l.hidden).map((l) => (
           <Link key={l.href} href={l.href} className="ul" aria-current={active(l.href) ? "page" : undefined}>
@@ -43,9 +43,9 @@ export function Nav() {
           </Link>
         ))}
       </div>
-      <kbd role="button" tabIndex={0} aria-label="Open command palette" onClick={() => setIsOpen(true)} onKeyDown={(e) => e.key === "Enter" && setIsOpen(true)}>
+      <button type="button" className="palette-key mono" aria-label="Open command palette" onClick={() => setIsOpen(true)}>
         ⌘K
-      </kbd>
+      </button>
     </nav>
   )
 }

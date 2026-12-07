@@ -5,12 +5,13 @@ import { mountSky, sky as SKY_CELL, SKY_WIDTH, type MountedSky } from "@/vendor/
 import { GLYPHS, SKY_RAMP } from "@/vendor/ascii-sky/cells"
 import { fitGlyphs } from "@/vendor/ascii-sky/engine"
 import { layoutGrid } from "@/vendor/ascii-sky/shade"
-import { PHASES, type SkyPhase } from "@/lib/sky-phase"
+import { istDigits, PHASES, phaseForHour, type SkyPhase } from "@/lib/sky-phase"
+import { moonLit, moonPhase, orbAt } from "@/lib/almanac"
 import { arcPoint, easeOut, orbCell } from "@/lib/orb"
 
-type SkyState = [phase: SkyPhase | null, cycle: () => void]
+type SkyState = [phase: SkyPhase | null, cycle: () => void, set: (phase: SkyPhase) => void]
 
-const SkyContext = createContext<SkyState>([null, () => {}])
+const SkyContext = createContext<SkyState>([null, () => {}, () => {}])
 
 export const useSkyPhase = (): SkyState => useContext(SkyContext)
 
@@ -35,14 +36,14 @@ export function SkyProvider({ children }: { children: React.ReactNode }) {
     setPhase((p) => PHASES[(PHASES.indexOf(p ?? readPhase()) + 1) % PHASES.length])
   }, [])
 
-  return <SkyContext.Provider value={[phase, cycle]}>{children}</SkyContext.Provider>
+  return <SkyContext.Provider value={[phase, cycle, setPhase]}>{children}</SkyContext.Provider>
 }
 
 export function Sky() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const skyRef = useRef<MountedSky | undefined>(undefined)
-  const [phase] = useSkyPhase()
+  const [phase, , setPhase] = useSkyPhase()
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -99,7 +100,7 @@ export function Sky() {
     <div className="sky" aria-hidden="true">
       <div className="sky-frame" ref={frameRef}>
         <canvas ref={canvasRef} />
-        <SkyOrb phase={phase} />
+        <SkyOrb phase={phase} setPhase={setPhase} />
       </div>
       {phase === "dark" && <ShootingStars />}
     </div>
@@ -162,17 +163,27 @@ export type RGB = [number, number, number]
 type OrbLook = { x: number; y: number; r: number; stops: [RGB, RGB, RGB]; moon: number }
 
 export const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB
-// x is a fraction of the sky width; y and r are css px. Values carried over from the old CSS orb.
-export const ORB: Record<SkyPhase, Omit<OrbLook, "x"> & { fx: number }> = {
-  light: { fx: 0.72, y: 110, r: 46, stops: [hex("#fff6cf"), hex("#ffe08a"), hex("#ffc95c")], moon: 0 },
-  sunset: { fx: 0.16, y: 274, r: 62, stops: [hex("#ffe0b0"), hex("#ff9d5c"), hex("#e8603c")], moon: 0 },
-  dark: { fx: 0.84, y: 110, r: 36, stops: [hex("#fdfdf6"), hex("#e4e6da"), hex("#c3c7ba")], moon: 1 },
+export const ORB: Record<SkyPhase, Omit<OrbLook, "x" | "y">> = {
+  light: { r: 52, stops: [hex("#fff6cf"), hex("#ffe08a"), hex("#ffc95c")], moon: 0 },
+  sunset: { r: 70, stops: [hex("#ffe0b0"), hex("#ff9d5c"), hex("#e8603c")], moon: 0 },
+  dark: { r: 48, stops: [hex("#fdfdf6"), hex("#e4e6da"), hex("#c3c7ba")], moon: 1 },
 }
+/** Where the orb is now, as a fraction of the sky width; the sea reads it to lay its glint. */
+export const orbNow = { fx: 0.5 }
+// the hour a phase is shown at when it isn't the real one
+const SHOWN_HOUR: Record<SkyPhase, number> = { light: 14.5, sunset: 17.6, dark: 22.5 }
+const ZENITH = 112 // css px from the top, clear of the nav
+const horizon = () => (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sky-hero")) || 380) - 70
 export const ENGINE_FONT = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" // = FONT in vendor engine.ts
 const MOVE_MS = 1200
 const LIFT = 120
 
-const lookFor = (phase: SkyPhase, width: number): OrbLook => ({ ...ORB[phase], x: ORB[phase].fx * width })
+const lookFor = (phase: SkyPhase, width: number): OrbLook => {
+  const [h, m] = [istDigits().slice(0, 2), istDigits().slice(2)].map(Number)
+  const { fx, alt } = orbAt(phaseForHour(h) === phase ? h + m / 60 : SHOWN_HOUR[phase])
+  const low = horizon()
+  return { ...ORB[phase], x: fx * width, y: low - Math.max(0.12, alt) * (low - ZENITH) }
+}
 const mixN = (a: number, b: number, p: number) => a + (b - a) * p
 const mixRGB = (a: RGB, b: RGB, p: number): RGB => [mixN(a[0], b[0], p), mixN(a[1], b[1], p), mixN(a[2], b[2], p)]
 const cellHash = (c: number, r: number) => {
@@ -180,8 +191,11 @@ const cellHash = (c: number, r: number) => {
   return v - Math.floor(v)
 }
 
-function SkyOrb({ phase }: { phase: SkyPhase | null }) {
+/** The sun or moon at its real place. Grab it: low is dusk, and pulled under the horizon the other one rises. */
+function SkyOrb({ phase, setPhase }: { phase: SkyPhase | null; setPhase: (p: SkyPhase) => void }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const grab = useRef<HTMLDivElement>(null)
+  const dragging = useRef(false)
   const look = useRef<OrbLook | null>(null)
   const redraw = useRef<() => void>(() => {})
 
@@ -192,6 +206,8 @@ function SkyOrb({ phase }: { phase: SkyPhase | null }) {
     let grid: ReturnType<typeof layoutGrid> | null = null
     let fit = { size: 0, x: 0, y: 0 }
     const cell = { width: SKY_CELL.cellWidth, height: SKY_CELL.cellHeight }
+    // a slim crescent even at new moon, so there is always a moon to look at
+    const age = Math.min(0.86, Math.max(0.14, moonPhase()))
 
     // same glyph fitting the engine does, so orb glyphs match the sky's glyphs exactly
     ctx.font = `bold 100px ${ENGINE_FONT}`
@@ -213,6 +229,8 @@ function SkyOrb({ phase }: { phase: SkyPhase | null }) {
       ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       if (!o) return
+      orbNow.fx = o.x / (canvas.width / dpr)
+      if (grab.current) grab.current.style.transform = `translate(${o.x}px, ${o.y}px)`
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.font = `bold ${fit.size}px ${ENGINE_FONT}`
       ctx.textBaseline = "alphabetic"
@@ -240,9 +258,8 @@ function SkyOrb({ phase }: { phase: SkyPhase | null }) {
             continue
           }
           const glyph = hit.glyph
-          // moon: a second disc offset down-right is the earth's shadow; there the night sky shows through
-          // with only a faint earthshine, leaving a lit crescent on the upper left
-          if (o.moon > 0 && Math.hypot(cx - (o.x + 0.42 * o.r), cy - (o.y + 0.18 * o.r)) < o.r) {
+          // moon: past tonight's real terminator the sky shows through with only a faint earthshine
+          if (o.moon > 0 && !moonLit((cx - o.x) / o.r, (cy - o.y) / o.r, age)) {
             const [r, g, b] = o.stops[2]
             ctx.fillStyle = `rgba(${r | 0},${g | 0},${b | 0},${(0.1 * o.moon + (1 - o.moon)).toFixed(3)})`
             ctx.fillRect(left + 1, top + 1, w - 1, h - 1)
@@ -268,7 +285,7 @@ function SkyOrb({ phase }: { phase: SkyPhase | null }) {
       canvas.height = Math.round(rect.height * dpr)
       grid = layoutGrid(rect.width, rect.height, dpr, SKY_WIDTH, cell, 0)
       const phaseNow = document.documentElement.dataset.sky as SkyPhase | undefined
-      if (look.current && phaseNow && ORB[phaseNow]) look.current = { ...look.current, x: ORB[phaseNow].fx * rect.width }
+      if (look.current && phaseNow && ORB[phaseNow]) look.current = lookFor(phaseNow, rect.width)
       draw()
     }
     const ro = new ResizeObserver(resize)
@@ -290,13 +307,15 @@ function SkyOrb({ phase }: { phase: SkyPhase | null }) {
       return
     }
     let raf = 0
+    const travels = !dragging.current // mid-drag only the look changes; the hand decides the place
     const start = performance.now()
     const step = (now: number) => {
       const p = easeOut(Math.min(1, (now - start) / MOVE_MS))
       const at = arcPoint({ x: from.x, y: from.y }, { x: to.x, y: to.y }, p, LIFT)
+      const here = travels && !dragging.current ? at : look.current ?? at
       look.current = {
-        x: at.x,
-        y: at.y,
+        x: here.x,
+        y: here.y,
         r: mixN(from.r, to.r, p),
         moon: mixN(from.moon, to.moon, p),
         stops: [mixRGB(from.stops[0], to.stops[0], p), mixRGB(from.stops[1], to.stops[1], p), mixRGB(from.stops[2], to.stops[2], p)],
@@ -308,5 +327,39 @@ function SkyOrb({ phase }: { phase: SkyPhase | null }) {
     return () => cancelAnimationFrame(raf)
   }, [phase])
 
-  return <canvas ref={ref} className="sky-orb" />
+  const onMove = (e: React.PointerEvent) => {
+    const canvas = ref.current
+    if (!dragging.current || !canvas || !look.current) return
+    const rect = canvas.getBoundingClientRect()
+    const y = Math.max(40, e.clientY - rect.top)
+    look.current = { ...look.current, x: e.clientX - rect.left, y }
+    redraw.current()
+    const mid = (ZENITH + horizon()) / 2
+    // a dead band around the middle, so resting on the line doesn't flicker between day and dusk
+    if (phase === "light" && y > mid + 24) setPhase("sunset")
+    if (phase === "sunset" && y < mid - 24) setPhase("light")
+  }
+  const onDrop = () => {
+    if (!dragging.current) return
+    dragging.current = false
+    if (look.current && look.current.y > horizon() + 12) setPhase(phase === "dark" ? "light" : "dark")
+  }
+
+  return (
+    <>
+      <canvas ref={ref} className="sky-orb" />
+      <div
+        ref={grab}
+        className="grab"
+        onPointerDown={(e) => {
+          e.preventDefault() // no text selection while dragging
+          dragging.current = true
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={onMove}
+        onPointerUp={onDrop}
+        onPointerCancel={onDrop}
+      />
+    </>
+  )
 }

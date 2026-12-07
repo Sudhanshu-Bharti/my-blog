@@ -9,7 +9,7 @@ export default function ProjectsPage() {
     <Page>
       <Reveal as="h1" className="page-title">projects</Reveal>
       <Reveal as="p" i={1} className="page-sub">
-        {portfolioProjects.length} projects · last updated jun 2025
+        {portfolioProjects.length} projects, last updated dec 2026
       </Reveal>
       <ProjectList projects={portfolioProjects} openFirst />
     </Page>

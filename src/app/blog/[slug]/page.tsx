@@ -74,7 +74,7 @@ export default async function Post({ params }: PageProps) {
         <Reveal as="p" i={1} className="mono" style={{ color: "var(--faint)", marginBottom: 10 }}>
           {formatDate(post.metadata.date)} · {readingTime(post.content)} read
         </Reveal>
-        <Reveal as="h1" i={2} className="page-title" style={{ fontSize: "clamp(28px, 5vw, 38px)", marginBottom: 12 }}>
+        <Reveal as="h1" i={2} className="page-title" style={{ marginBottom: 12 }}>
           {post.metadata.title}
         </Reveal>
         {post.metadata.description && (

@@ -156,12 +156,12 @@ export function GitHubActivity({ username = "sudhanshu-bharti" }) {
   if (loading) return <p className="mono" style={{ color: "var(--faint)" }}>counting commits…</p>
   if (error || !data) return <p className="mono" style={{ color: "var(--faint)" }}>activity unavailable</p>
 
-  const OPACITY = [0.07, 0.25, 0.45, 0.7, 0.95]
+  const OPACITY = [0.1, 0.35, 0.55, 0.8, 1]
   let n = 0
 
   return (
     <a href={`https://github.com/${username}`} target="_blank" rel="noopener noreferrer" style={{ display: "block" }} aria-label={`${data.totalContributions} contributions in the last year on GitHub`}>
-      <div className="contrib" aria-hidden="true">
+      <div className="contrib" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${data.weeks.length}, minmax(5px, 1fr))` }}>
         {Array.from({ length: 7 - (data.weeks[0]?.length ?? 7) }, (_, k) => (
           <i key={`pad${k}`} style={{ visibility: "hidden" }} />
         ))}
