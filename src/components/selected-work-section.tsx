@@ -4,7 +4,7 @@ import { ProjectList } from "./project-list"
 
 export function SelectedWorkSection({ projects }: { projects: PortfolioProject[] }) {
   return (
-    <Section label="work">
+    <Section label="work" wide>
       <ProjectList projects={projects} />
     </Section>
   )

@@ -34,7 +34,7 @@ export function WorkExperienceSection() {
             desc={
               <>
                 <div className="d">{exp.role}</div>
-                <div className="d" style={{ color: "var(--faint)" }}>{exp.description}</div>
+                <div className="d" style={{ marginTop: 4 }}>{exp.description}</div>
               </>
             }
           />

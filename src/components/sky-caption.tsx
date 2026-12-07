@@ -15,7 +15,7 @@ export function SkyCaption() {
     if (!phase) return
     if (first.current) {
       first.current = false
-      setLabels([{ id: 0, text: `now, ${PHASE_LABEL[phase]}` }])
+      setLabels([{ id: 0, text: PHASE_LABEL[phase] }])
       return
     }
     // old label slides up and out while the new one slides in from below
@@ -31,7 +31,6 @@ export function SkyCaption() {
 
   return (
     <button type="button" className="caption mono rv in" onClick={cycle} title="Change the sky">
-      <span className="dot" />
       <span>
         the sky over new delhi,{" "}
         <span className="swap" aria-live="polite">
@@ -42,7 +41,7 @@ export function SkyCaption() {
           ))}
         </span>
       </span>
-      <span className="hint">· click or press t</span>
+      <span className="hint">drag the {phase === "dark" ? "moon" : "sun"}, or press t</span>
     </button>
   )
 }

@@ -11,6 +11,20 @@ export type PortfolioProject = {
 
 export const portfolioProjects: PortfolioProject[] = [
   {
+    title: "ani-tv",
+    description: "Watch anime from your terminal, laid out like a streaming site.",
+    role: "creator and maintainer",
+    period: "Dec 2026 – present",
+    achievements: [
+      "Cover art drawn in the terminal as real images, with a block-character fallback",
+      "Resumes an episode where you stopped, and downloads them to watch offline",
+      "One-line install on Windows, macOS and Linux",
+    ],
+    technologies: ["go", "bubble tea", "ani-cli", "mpv", "anilist"],
+    href: "https://github.com/Sudhanshu-Bharti/ani-tv",
+    featured: true,
+  },
+  {
     title: "PandaView",
     description:
       "A modern SQL/PostgreSQL schema visualization and analysis tool.",

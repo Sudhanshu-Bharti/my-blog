@@ -45,7 +45,7 @@ const uses = [
     items: [
       ["Zen Browser", "Main browser, with Chrome for testing."],
       ["Obsidian", "Notes."],
-      ["Spotify", "Whatever is playing on the home page."],
+      ["Apple Music", "Whatever is playing."],
       ["Discord", "Where collabs and chats happen."],
       ["OBS & mpv", "Recording, and playing anything."],
       ["ani-cli", "Anime from the terminal."],

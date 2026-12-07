@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
+import { Geist, Geist_Mono, Yrsa } from "next/font/google"
 import "./globals.css"
 import { Nav } from "@/components/nav"
 import { SkyCaption } from "@/components/sky-caption"
@@ -10,6 +10,8 @@ import { PHASE_SCRIPT } from "@/lib/sky-phase"
 
 const geist = Geist({ subsets: ["latin"], display: "swap", variable: "--font-geist", weight: ["400", "500"] })
 const geistMono = Geist_Mono({ subsets: ["latin"], display: "swap", variable: "--font-geist-mono", weight: ["400"] })
+
+const yrsa = Yrsa({ subsets: ["latin"], display: "swap", variable: "--font-yrsa", weight: ["400"] })
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sudhanshu.live"),
@@ -43,7 +45,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-sky="light" suppressHydrationWarning className={`${geist.variable} ${geistMono.variable}`}>
+    <html lang="en" data-sky="light" suppressHydrationWarning className={`${geist.variable} ${geistMono.variable} ${yrsa.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PHASE_SCRIPT }} />
       </head>

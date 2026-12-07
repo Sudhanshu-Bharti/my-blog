@@ -21,7 +21,7 @@ export function CopyEmail({ email, label = "email" }: { email: string; label?: s
   }
 
   return (
-    <button type="button" className="copy ul" data-ok={ok || undefined} onClick={copy} aria-label={`Copy ${email}`}>
+    <button type="button" className="copy button" data-ok={ok || undefined} onClick={copy} aria-label={`Copy ${email}`}>
       <span className="idle">{label}</span>
       <span className="done" aria-live="polite">{ok ? "copied" : ""}</span>
     </button>

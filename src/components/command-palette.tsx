@@ -77,6 +77,7 @@ export function CommandPalette() {
 
   const actions = [
     { id: "sky", name: "Change the sky", action: () => cycleSky() },
+    { id: "sound", name: "Toggle sound", action: () => { dispatchEvent(new KeyboardEvent("keydown", { key: "m" })); close() } },
     { id: "copy-email", name: "Copy Email", action: () => { navigator.clipboard.writeText("itsmeshubbb@gmail.com"); close() } },
     { id: "source", name: "View Source Code", action: () => open("https://github.com/sudhanshu-bharti/my-blog") },
     { id: "contact", name: "Contact Me", action: () => open("mailto:itsmeshubbb@gmail.com") },
