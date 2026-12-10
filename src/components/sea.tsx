@@ -8,7 +8,7 @@ import type { SkyPhase } from "@/lib/sky-phase"
 import { mountSky, sky as SKY_CELL, SKY_HEIGHT } from "@/vendor/ascii-sky"
 import { GLYPHS, SKY_RAMP } from "@/vendor/ascii-sky/cells"
 import { fitGlyphs } from "@/vendor/ascii-sky/engine"
-import { cellHash, ENGINE_FONT, hex, mixRGB, ORB, orbNow, useSkyPhase, type RGB } from "./sky"
+import { cellHash, ENGINE_FONT, mixRGB, ORB, orbNow, useSkyPhase, type RGB } from "./sky"
 
 /*
  * The footer is the header's sky again, the same ascii-sky engine, seen down at the horizon, and the sea is its
@@ -30,45 +30,13 @@ const WATER: Record<SkyPhase, { tint: string; crest: RGB; line: RGB }> = {
 
 const css = ([r, g, b]: RGB, a = 1) => `rgba(${r | 0},${g | 0},${b | 0},${a})`
 
-// the boat, a sloop in the sky's own cells: each a coloured tile with a glyph, like the sun. Bow to the right.
-// F flag, M mast, S/s mainsail (s in shade), J jib, T rail, H hull
-const BOAT_ROLES = (() => {
-  const rows: string[][] = Array.from({ length: 15 }, () => Array(22).fill("."))
-  const set = (x: number, y: number, r: string) => (rows[y][x] = r)
-  set(11, 0, "F"), set(12, 0, "F"), set(11, 1, "F")
-  for (let y = 1; y <= 11; y++) set(10, y, "M")
-  for (let y = 2; y <= 11; y++) {
-    const main = Math.round(9 * Math.sin((((y - 2) / 9) * Math.PI) / 2))
-    for (let k = 1; k <= main; k++) set(10 - k, y, k > main - 2 && main > 2 ? "s" : "S")
-    const jib = Math.round((7 * (y - 3)) / 8)
-    for (let k = 0; k < jib; k++) set(12 + k, y, "J")
-  }
-  for (let x = 1; x <= 20; x++) set(x, 12, "T")
-  for (let x = 2; x <= 20; x++) set(x, 13, "H")
-  for (let x = 4; x <= 17; x++) set(x, 14, "H")
-  return rows.map((r) => r.join(""))
-})()
-// a glyph for each cell: edges get the ASCII strokes, the cloth the sky's dense ramp
-const boatGlyph = (line: string, x: number, role: string) => {
-  const edge = line[x - 1] !== role, end = line[x + 1] !== role
-  if (role === "M") return "|"
-  if (role === "F") return ">"
-  if (role === "T") return "="
-  if (role === "H") return edge ? "\\" : end ? "/" : "#"
-  if (role === "J") return end ? "\\" : "%"
-  return edge ? "/" : "@"
-}
-const BOAT = BOAT_ROLES.flatMap((line, y) =>
-  [...line].flatMap((role, x) => (role === "." ? [] : [{ x, y, role, glyph: boatGlyph(line, x, role) }])),
-)
-const PAINT: Record<SkyPhase, Record<string, string>> = {
-  light: { F: "#e5484d", M: "#6b5442", S: "#ffffff", s: "#dbe9f3", J: "#ffd166", T: "#fff3d6", H: "#e5484d" },
-  sunset: { F: "#ff9d5c", M: "#2a1630", S: "#fff0df", s: "#f3c4a4", J: "#ffb47a", T: "#ffd9b0", H: "#3a1f45" },
-  dark: { F: "#ffd88a", M: "#8c9cc2", S: "#e4ebf8", s: "#a9b8da", J: "#9fb6e2", T: "#c9d6f0", H: "#3a4f80" },
-}
-const INK = Object.fromEntries(
-  Object.entries(PAINT).map(([p, roles]) => [p, Object.fromEntries(Object.entries(roles).map(([k, v]) => [k, css(mixRGB(hex(v), [20, 14, 30], 0.35))]))]),
-) as Record<SkyPhase, Record<string, string>>
+// the boat: a sloop sprite-stacked from 40 top-down slices (public/boat.png, drawn by scripts/boat-views.py), so it
+// really turns round when it comes about. Slice 0 is the waterline; the bow points down each slice (+y).
+const BOAT_SLICES = 40
+const SQUASH = 0.5 // a low eye, near the water
+const AW = 56, AH = 72, GX = 28, GY = 58 // the 1x art buffer and where the waterline centre sits in it
+const BOAT_LINE: Record<SkyPhase, string> = { light: "#3a1f2a", sunset: "#2a1630", dark: "#0a1028" }
+const BOAT_TINT: Record<SkyPhase, string | null> = { light: null, sunset: "rgba(255, 120, 70, 0.22)", dark: "rgba(8, 14, 48, 0.5)" }
 
 type Drop = { x: number; y: number; vx: number; vy: number; floor: number }
 
@@ -113,7 +81,14 @@ export function Sea() {
     let W = 0, H = 0, HZ = 0, dpr = 1, x0 = 0, cols = 0, rows = 0
     let waves = new Waves(1, 1)
     const spray: Drop[] = []
-    const boat = { x: NaN, vx: 0, to: 0, hurry: false, wake: 0 }
+    const boat = { x: NaN, vx: 0, to: 0, hurry: false, wake: 0, turn: NaN }
+    const sheet = new Image()
+    sheet.onload = () => repaint.current()
+    sheet.src = "/boat.png"
+    // the stack is drawn at 1x into `art`, then outlined once into `out`, then scaled up whole
+    const [art, out] = [0, 0].map(() => Object.assign(document.createElement("canvas"), { width: AW, height: AH }))
+    const ag = art.getContext("2d")!
+    const bg = out.getContext("2d")!
     let raf = 0, last = 0, lastT = 0, idle = 0
     let pointer: { x: number; y: number; t: number } | null = null
 
@@ -254,36 +229,58 @@ export function Sea() {
         }
 
       // the boat, and its reflection below it
-      const size = W < 640 ? 0.7 : 1
-      const by = boatY(t)
-      const face = boat.vx < 0 || (boat.vx === 0 && boat.to < boat.x) ? -1 : 1
-      const hull = (flip: number) => {
+      if (sheet.naturalWidth) {
+        const S = W < 640 ? 2 : 3 // whole screen px per art px, so the pixels stay square
+        const by = boatY(t)
+        const face = boat.vx < 0 || (boat.vx === 0 && boat.to < boat.x) ? -1 : 1
+        // bow ahead and a little toward us; coming about swings it round through bow-on
+        const aim = face * (-Math.PI / 2 + 0.3)
+        boat.turn = Number.isNaN(boat.turn) ? aim : boat.turn + (aim - boat.turn) * Math.min(1, dt * 2.2)
+        const roll = Math.sin(t * 0.9) * 0.05 // art px the mast leans per slice
+        const sw = sheet.width / BOAT_SLICES, sh = sheet.height
+        ag.setTransform(1, 0, 0, 1, 0, 0)
+        ag.clearRect(0, 0, AW, AH)
+        ag.imageSmoothingEnabled = false
+        for (let z = 0; z < BOAT_SLICES; z++) {
+          ag.setTransform(1, 0, 0, SQUASH, GX + Math.round(z * roll), GY - z)
+          ag.rotate(boat.turn)
+          ag.drawImage(sheet, z * sw, 0, sw, sh, -(sw - 1) / 2, -(sh - 1) / 2, sw, sh)
+        }
+        ag.setTransform(1, 0, 0, 1, 0, 0)
+        const tint = BOAT_TINT[p]
+        if (tint) {
+          ag.globalCompositeOperation = "source-atop"
+          ag.fillStyle = tint
+          ag.fillRect(0, 0, AW, AH)
+          ag.globalCompositeOperation = "source-over"
+        }
+        // one outline round the whole stack: its silhouette nudged four ways, inked, the boat on top
+        bg.clearRect(0, 0, AW, AH)
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) bg.drawImage(art, dx, dy)
+        bg.globalCompositeOperation = "source-in"
+        bg.fillStyle = BOAT_LINE[p]
+        bg.fillRect(0, 0, AW, AH)
+        bg.globalCompositeOperation = "source-over"
+        bg.drawImage(art, 0, 0)
+
+        const left = Math.round(boat.x - GX * S)
         ctx.save()
-        ctx.translate(boat.x, by)
-        ctx.scale(face * size, flip * size)
-        ctx.rotate(Math.sin(t * 0.9) * 0.025 * flip - Math.min(0.08, Math.abs(boat.vx) / 700))
-        ctx.font = `bold ${fit.size}px ${ENGINE_FONT}`
-        ctx.textBaseline = "alphabetic"
-        for (const { x, y, role, glyph } of BOAT) {
-          const left = (x - 11) * CW + (flip < 0 ? Math.round(Math.sin(t * 2 + y)) * 2 : 0)
-          const top = (y - 14.5) * CH
-          ctx.fillStyle = PAINT[p][role]
-          ctx.fillRect(left + 1, top + 1, CW - 1, CH - 1)
-          ctx.fillStyle = INK[p][role]
-          ctx.fillText(glyph, left + fit.x, top + fit.y)
-        }
-        if (p === "dark" && flip > 0) {
-          ctx.fillStyle = PAINT.dark.F // a lantern at the stern
-          ctx.fillRect(-10 * CW + 2, -2.5 * CH + 3, CW - 3, CH - 5)
-          ctx.globalAlpha = 0.2
-          ctx.fillRect(-11 * CW, -3.5 * CH, CW * 3, CH * 3)
-        }
+        ctx.globalAlpha = 0.28
+        ctx.translate(Math.round(Math.sin(t * 2) * 2), 2 * Math.round(by))
+        ctx.scale(1, -1)
+        ctx.drawImage(out, left, Math.round(by - GY * S), AW * S, AH * S)
         ctx.restore()
+        ctx.drawImage(out, left, Math.round(by - GY * S), AW * S, AH * S)
+        if (p === "dark") {
+          // a lantern on the mast
+          const lx = boat.x + Math.round(34 * roll) * S, ly = by - 34 * S
+          ctx.fillStyle = "#ffd88a"
+          ctx.fillRect(Math.round(lx - S), Math.round(ly - S), 2 * S, 2 * S)
+          ctx.globalAlpha = 0.2
+          ctx.fillRect(Math.round(lx - 4 * S), Math.round(ly - 4 * S), 8 * S, 8 * S)
+          ctx.globalAlpha = 1
+        }
       }
-      ctx.globalAlpha = 0.28
-      hull(-1)
-      ctx.globalAlpha = 1
-      hull(1)
 
       ctx.fillStyle = css(water.crest)
       for (const d of spray) ctx.fillRect(d.x, d.y, 3, 3)
